@@ -14,8 +14,10 @@ plugins {
     alias(libs.plugins.ksp) apply false
 }
 
-// Robolectric downloads its android-all runtime from Maven on first use; keep
-// the cache inside the workspace so repeated CI runs stay hermetic.
+// Robolectric fetches its android-all runtime from Maven on first use. Route
+// that download through the official Maven Central mirror (override with the
+// ROBOLECTRIC_REPO_URL env var) so unit tests keep working even when Maven
+// Central rate-limits. Nothing is pinned to a machine-specific path.
 subprojects {
     plugins.withId("com.android.library") {
         extensions.configure<LibraryExtension>("android") {
@@ -23,8 +25,9 @@ subprojects {
                 unitTests {
                     all { test ->
                         test.systemProperty(
-                            "robolectric.dependency.dir",
-                            System.getenv("ROBOLECTRIC_CACHE_DIR") ?: "/home/z/my-project/.robolectric",
+                            "robolectric.dependency.repo.url",
+                            System.getenv("ROBOLECTRIC_REPO_URL")
+                                ?: "https://maven-central.storage-download.googleapis.com/maven2",
                         )
                     }
                 }

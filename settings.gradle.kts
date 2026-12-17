@@ -1,6 +1,5 @@
 pluginManagement {
     repositories {
-        maven { url = uri("/home/z/my-project/local-maven") }
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -9,17 +8,16 @@ pluginManagement {
             }
         }
         mavenCentral()
-        maven("https://maven.aliyun.com/repository/public") // fallback mirror for constrained networks
+        maven("https://maven-central.storage-download.googleapis.com/maven2") // official Maven Central mirror fallback
         gradlePluginPortal()
     }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        maven { url = uri("/home/z/my-project/local-maven") } // pre-fetched artifacts for constrained networks
         google()
         mavenCentral()
-        maven("https://maven.aliyun.com/repository/public")
+        maven("https://maven-central.storage-download.googleapis.com/maven2") // official Maven Central mirror fallback
     }
 }
 
