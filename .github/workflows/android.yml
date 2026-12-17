@@ -13,14 +13,30 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout sources
-        uses: actions/checkout@v4
-        with:
-          # Fetch by branch name instead of the pinned commit SHA: some GitHub
-          # git backends refuse fetch-by-SHA (uploadpack.allowAnySHA1InWant),
-          # which manifests as "couldn't find remote ref <sha>" in checkout.
-          ref: main
-          fetch-depth: 1
+      - name: Checkout sources (object-format tolerant)
+        run: |
+          set -e
+          REPO="https://github.com/${GITHUB_REPOSITORY}"
+          REF="main"
+          git config --global init.defaultBranch main
+          git config --global protocol.version 2
+          # First attempt with the default SHA-1 object format.
+          if git init -q . \
+             && git remote add origin "$REPO" \
+             && git fetch -q --depth=1 origin "$REF"; then
+            echo "Fetched with SHA-1 object format."
+          else
+            # Some GitHub git backends serve this repository in SHA-256 format,
+            # which makes a SHA-1 client fail with "mismatched algorithms".
+            echo "SHA-1 fetch failed; retrying with SHA-256 object format..."
+            rm -rf .git
+            git init -q --object-format=sha256 .
+            git remote add origin "$REPO"
+            git fetch -q --depth=1 origin "$REF"
+            echo "Fetched with SHA-256 object format."
+          fi
+          git checkout -q FETCH_HEAD
+          echo "Checked out $(git rev-parse --short HEAD) from $REF"
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
