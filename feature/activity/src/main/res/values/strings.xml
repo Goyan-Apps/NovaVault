@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="activity_title">Activity</string>
+    <string name="activity_subtitle">Verified on-chain history for your testnet account</string>
+    <string name="activity_refresh">Refresh</string>
+    <string name="activity_empty_title">No verified transactions yet</string>
+    <string name="activity_empty_body">Confirmed TRON testnet transactions for this account will appear here. Pending or invented activity is never shown.</string>
+    <string name="activity_footer">All entries are confirmed data from the configured testnet endpoint. Nothing here is simulated.</string>
+</resources>

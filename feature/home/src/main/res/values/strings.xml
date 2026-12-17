@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name_home">NovaVault</string>
+    <string name="home_verified_balance">Verified testnet balance</string>
+    <string name="home_usd_reference">Reference value: %1$s (mainnet market price - testnet TRX has no value)</string>
+    <string name="home_receive">Receive</string>
+    <string name="home_send">Send</string>
+    <string name="home_assets">Assets</string>
+    <string name="home_demo_section">Demo portfolio (simulated)</string>
+    <string name="home_open_studio">Balance Studio</string>
+    <string name="home_demo_empty_title">No demo assets yet</string>
+    <string name="home_demo_empty_body">Balance Studio lets you simulate balances and portfolio values. Demo data is always labelled and never touches real blockchain data.</string>
+    <string name="home_demo_portfolio_title">Simulated portfolio value</string>
+    <string name="home_demo_portfolio_sub">Created in Balance Studio - not a blockchain balance</string>
+    <string name="home_demo_asset_sub">Simulated in Balance Studio</string>
+    <string name="home_demo_more">%1$d more demo assets in Balance Studio</string>
+    <string name="home_assets_section">Verified testnet assets</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_no_assets_title">No verified balances yet</string>
+    <string name="home_no_assets_body">This testnet address currently reports no balances. Fund it with a Nile faucet, then refresh.</string>
+    <string name="home_recent_activity">Recent activity</string>
+    <string name="home_no_activity_title">No verified transactions yet</string>
+    <string name="home_no_activity_body">Confirmed on-chain activity for this testnet account will appear here.</string>
+    <string name="home_chart_unavailable">Reference price chart unavailable</string>
+    <string name="home_data_footer">All balances and transactions are fetched live from the configured TRON testnet endpoint. Simulated values come only from Balance Studio and are always labelled Demo.</string>
+</resources>

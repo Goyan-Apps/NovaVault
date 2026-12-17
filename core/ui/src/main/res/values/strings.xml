@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="badge_verified">Verified</string>
+    <string name="badge_simulated">Demo</string>
+    <string name="badge_unavailable">Unavailable</string>
+    <string name="btn_retry">Retry</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_apply">Apply</string>
+    <string name="btn_done">Done</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_got_it">Got it</string>
+    <string name="label_search_assets">Search assets</string>
+    <string name="label_copied">Copied to clipboard</string>
+</resources>

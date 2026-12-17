@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_title">Balance Studio</string>
+    <string name="studio_subtitle">Simulated portfolio values for demos and screenshots</string>
+    <string name="studio_warning_title">Everything here is simulated</string>
+    <string name="studio_warning_body">Values you enter are stored locally as demo data. They are always labelled Demo and never affect verified blockchain balances, transactions or history.</string>
+    <string name="studio_preview_title">Preview total (SIMULATED)</string>
+    <string name="studio_preview_sub">Persisted demo total: %1$s</string>
+    <string name="studio_amount">Amount</string>
+    <string name="studio_price">Price (USD)</string>
+    <string name="studio_add_asset">Add demo asset</string>
+    <string name="studio_remove">Remove</string>
+    <string name="studio_pick_asset">Pick a fictional demo asset</string>
+    <string name="studio_catalog_note">Demo assets are fictional tokens that exist only inside this app.</string>
+    <string name="studio_apply">Apply</string>
+    <string name="studio_reset">Reset amounts</string>
+    <string name="studio_discard">Discard</string>
+    <string name="studio_new_profile">New demo profile</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_back">Back</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_bg_default">#0A1024</color>
+    <color name="ic_launcher_bg_light">#F4F7FE</color>
+    <color name="ic_launcher_bg_blue">#123C8F</color>
+    <color name="ic_launcher_bg_purple">#4C1D95</color>
+    <color name="ic_launcher_bg_gold">#2A230F</color>
+    <color name="ic_launcher_bg_minimal">#FFFFFF</color>
+    <color name="ic_launcher_bg_nova_shield">#0E2757</color>
+    <color name="ic_launcher_bg_onyx">#101114</color>
+</resources>

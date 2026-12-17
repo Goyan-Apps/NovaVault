@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_title">Discover</string>
+    <string name="discover_subtitle">Market reference data via CoinGecko (mainnet prices, for context only)</string>
+    <string name="discover_search">Search markets</string>
+    <string name="discover_refresh">Refresh</string>
+    <string name="discover_none">No markets match your search.</string>
+    <string name="discover_source">Data source: CoinGecko public API. Reference information only - not investment advice.</string>
+    <string name="discover_cached">Updated %1$s - source: CoinGecko. Reference information only.</string>
+
+    <string name="swap_title">Swap</string>
+    <string name="swap_subtitle">Demonstration interface - quotes are reference ratios, never executable</string>
+    <string name="swap_from">From</string>
+    <string name="swap_to">To</string>
+    <string name="swap_rate">Reference rate: 1 %1$s = %2$s %3$s</string>
+    <string name="swap_demo_title">This is a demo, not a real swap</string>
+    <string name="swap_demo_body">NovaVault v1.0 never signs or broadcasts token swaps. Rates shown are derived from public reference prices and demo values only.</string>
+    <string name="swap_demo_cta">Swapping is not available in v1.0</string>
+    <string name="swap_pick">Choose token</string>
+    <string name="btn_cancel">Cancel</string>
+</resources>

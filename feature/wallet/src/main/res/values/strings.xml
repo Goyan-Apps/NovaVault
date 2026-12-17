@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_brand_name">NovaVault</string>
+    <string name="welcome_tagline">A premium demo wallet for blockchain testnets. Original, open and honest about every number it shows you.</string>
+    <string name="welcome_testnet_title">Testnet-only application</string>
+    <string name="welcome_testnet_body">NovaVault works exclusively with testnet accounts. It never enables mainnet transactions and testnet coins have no real-world value.</string>
+    <string name="welcome_create">Create a demo wallet</string>
+    <string name="welcome_import">Import a recovery phrase</string>
+    <string name="welcome_footer">Not financial advice. Not connected to real funds. For education and testing.</string>
+
+    <string name="create_title">Create your demo wallet</string>
+    <string name="create_begin">Generate recovery phrase</string>
+    <string name="create_words_warning_title">Write these words down</string>
+    <string name="create_words_warning_body">These 12 words restore this TESTNET wallet only. Never use them with a real wallet, never enter them on any website, and do not import a real recovery phrase anywhere in this app.</string>
+    <string name="create_copy_words">Copy recovery phrase</string>
+    <string name="create_saved_offline">I have saved these words somewhere safe and offline</string>
+    <string name="create_continue">Continue</string>
+    <string name="create_quiz_step">Verification %1$d of %2$d</string>
+    <string name="create_quiz_pick">Which word is #%1$d of your phrase?</string>
+    <string name="create_quiz_correct">Correct</string>
+    <string name="create_quiz_wrong">Try again</string>
+    <string name="create_quiz_next">Next</string>
+    <string name="create_name_label">Wallet name</string>
+    <string name="create_finish">Create wallet</string>
+    <string name="create_done_title">Your demo wallet is ready</string>
+    <string name="create_done_address">TRON testnet address: %1$s</string>
+    <string name="create_done_open">Open NovaVault</string>
+    <string name="create_error_title">Something went wrong</string>
+    <string name="btn_back">Back</string>
+    <string name="btn_retry">Retry</string>
+    <string name="btn_done">Done</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_delete">Delete</string>
+
+    <string name="import_title">Import a recovery phrase</string>
+    <string name="import_danger_title">Do not import a real wallet</string>
+    <string name="import_danger_body">NovaVault is a testnet demo. Never enter a recovery phrase that controls real funds. If you have a real mainnet phrase, close this app now and keep it offline.</string>
+    <string name="import_hint">Enter your 12 or 24 testnet words, separated by spaces</string>
+    <string name="import_confirm">I understand this app is for testnet demos only and I am not entering a real wallet phrase</string>
+    <string name="import_name_label">Wallet name</string>
+    <string name="import_action">Import wallet</string>
+    <string name="import_done">Imported. TRON testnet address: %1$s</string>
+
+    <string name="wallets_title">Wallets</string>
+    <string name="wallets_empty_title">No wallets yet</string>
+    <string name="wallets_empty_body">Create a demo wallet to start exploring NovaVault on testnet.</string>
+    <string name="wallets_create">Create new wallet</string>
+    <string name="wallets_backed_up">Recovery phrase backed up</string>
+    <string name="wallets_not_backed_up">Not marked as backed up</string>
+    <string name="wallets_add_account">Add account</string>
+    <string name="wallets_rename">Rename wallet</string>
+    <string name="wallets_delete">Delete wallet</string>
+    <string name="wallets_delete_warning">Deleting "%1$s" removes its accounts and encrypted recovery phrase from this device.</string>
+    <string name="wallets_delete_irreversible">This cannot be undone. Make sure you have the recovery phrase if you plan to restore later.</string>
+    <string name="wallets_backup_education">Backup education</string>
+
+    <string name="backup_title">Backup and recovery</string>
+    <string name="backup_lesson1_title">What is a recovery phrase?</string>
+    <string name="backup_lesson1_body">A recovery phrase is a list of words that deterministically regenerates your wallet keys. Anyone who has it controls the wallet, which is why it must be written down offline and never photographed, emailed or pasted into websites.</string>
+    <string name="backup_lesson2_title">How NovaVault stores it</string>
+    <string name="backup_lesson2_body">Your phrase is encrypted with AES-256-GCM using a key generated inside the Android Keystore. The key never leaves secure hardware, the phrase never leaves your device, and nothing is ever sent to a server.</string>
+    <string name="backup_demo_warning_title">This phrase is for a testnet wallet</string>
+    <string name="backup_demo_warning_body">It only ever controls testnet funds with no value. Never reuse testnet phrases for real wallets and never import a real phrase here.</string>
+    <string name="backup_reveal_hint">Press and hold to reveal the phrase for %1$s</string>
+    <string name="backup_hold_to_reveal">Press and hold to reveal</string>
+    <string name="backup_words_title">Recovery phrase</string>
+    <string name="backup_mark_done">Mark as backed up</string>
+    <string name="backup_hide">Hide again</string>
+</resources>

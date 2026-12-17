@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assets_title">Assets</string>
+    <string name="assets_none_title">Nothing found</string>
+    <string name="assets_none_body">No verified or demo assets match your search.</string>
+    <string name="assets_footer">Verified rows come live from the TRON testnet endpoint. Demo rows are simulated locally in Balance Studio.</string>
+    <string name="btn_back">Back</string>
+
+    <string name="asset_detail_title">Asset</string>
+    <string name="asset_receive_label">Receive</string>
+    <string name="asset_send_label">Send</string>
+    <string name="asset_price_reference">Reference value: %1$s (price %2$s USD, mainnet market data)</string>
+    <string name="asset_demo_balance">Simulated balance</string>
+    <string name="asset_demo_balance_sub">Created in Balance Studio - not a blockchain balance</string>
+    <string name="asset_unavailable">Asset not found</string>
+    <string name="asset_unavailable_body">This asset is not part of the verified balances or the active demo profile.</string>
+    <string name="asset_activity">Verified activity</string>
+    <string name="asset_demo_no_chain">No on-chain history for demo assets</string>
+    <string name="asset_demo_no_chain_body">Simulated balances never generate blockchain transactions.</string>
+    <string name="asset_no_txs_title">No verified transactions</string>
+    <string name="asset_no_txs_body">Confirmed on-chain transfers involving this asset will appear here.</string>
+
+    <string name="receive_title">Receive</string>
+    <string name="receive_network_note">Testnet only - cannot receive real funds</string>
+    <string name="receive_copy">Copy address</string>
+    <string name="receive_no_wallet">No active wallet. Create a wallet first.</string>
+    <string name="receive_warning_title">This address only accepts testnet coins</string>
+    <string name="receive_warning_body">Sending real funds to a testnet address will lose them. Testnet coins have no value and cannot be exchanged.</string>
+
+    <string name="send_title">Send</string>
+    <string name="send_disabled_title">Transfers are disabled in v1.0</string>
+    <string name="send_disabled_body">NovaVault never enables mainnet transactions, and testnet signing/broadcasting is planned for a later release. The form below is a preview.</string>
+    <string name="send_address_label">Recipient address</string>
+    <string name="send_amount_label">Amount</string>
+    <string name="send_disabled_cta">Sending is not available yet</string>
+    <string name="send_plan_1">1. Local transaction construction with unsigned payload review.</string>
+    <string name="send_plan_2">2. Offline signing with keys held in the Android Keystore.</string>
+    <string name="send_plan_3">3. Broadcast to the configured testnet endpoint only, with explicit confirmation.</string>
+</resources>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_hide_balances">Hide balances by default</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_lang_system">System</string>
+    <string name="settings_management">Wallet and network</string>
+    <string name="settings_wallets">Wallet management</string>
+    <string name="settings_network">Network settings</string>
+    <string name="settings_security">Security information</string>
+    <string name="settings_studios">Studios</string>
+    <string name="settings_balance_studio">Balance Studio (demo data)</string>
+    <string name="settings_icon_studio">App Icon Studio</string>
+    <string name="settings_about_section">About</string>
+    <string name="settings_about">About NovaVault</string>
+    <string name="settings_testnet_note_title">Testnet-only application</string>
+    <string name="settings_testnet_note_body">NovaVault never enables mainnet. Verified data comes from the configured TRON testnet endpoint; everything labelled Demo is simulated locally.</string>
+    <string name="btn_back">Back</string>
+
+    <string name="network_title">Network settings</string>
+    <string name="network_testnet_only_title">Testnet endpoints only</string>
+    <string name="network_testnet_only_body">NovaVault blocks the public TRON mainnet host and only allows known testnet presets or your own https testnet node.</string>
+    <string name="network_endpoint_section">Endpoint presets</string>
+    <string name="network_selected">Selected</string>
+    <string name="network_custom_section">Custom testnet endpoint</string>
+    <string name="network_custom_hint">https://your-testnet-node:8090</string>
+    <string name="network_custom_save">Use custom endpoint</string>
+    <string name="network_status_section">Live status probe</string>
+    <string name="network_probing">Probing endpoint...</string>
+    <string name="network_reachable">Reachable</string>
+    <string name="network_unreachable">Unreachable</string>
+    <string name="network_block">Latest block: %1$d</string>
+    <string name="network_latency">Latency: %1$d ms</string>
+    <string name="network_status_idle">Run a probe to fetch the current block and latency. No data is cached or invented.</string>
+    <string name="network_probe_now">Probe now</string>
+
+    <string name="security_title">Security information</string>
+    <string name="security_storage_title">Key storage</string>
+    <string name="security_storage_body">Recovery phrases are encrypted with AES-256-GCM. The encryption key is generated inside the Android Keystore and never leaves secure hardware. Data is stored only in the local Room database.</string>
+    <string name="security_network_title">Network traffic</string>
+    <string name="security_network_body">The app talks to TronGrid-compatible testnet endpoints and CoinGecko public market data. It never transmits keys, phrases or addresses to any server operated by NovaVault. There is no backend.</string>
+    <string name="security_logging_title">Logging policy</string>
+    <string name="security_logging_body">Sensitive material is never logged. Debug HTTP logging covers method and URL only, is limited to debug builds, and request/response bodies are never written.</string>
+    <string name="security_backups_title">Device backups</string>
+    <string name="security_backups_body">Android cloud backup is disabled for this app so encrypted secrets are never copied to cloud storage.</string>
+    <string name="security_limits_title">Current limitations</string>
+    <string name="security_limits_body">Transfers and swaps are not executable in v1.0. Mainnet support is intentionally out of scope. Biometric unlocking is planned for a future release.</string>
+
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s (%2$s)</string>
+    <string name="about_disclaimer_title">Disclaimer</string>
+    <string name="about_disclaimer_body">NovaVault is an educational testnet wallet. Testnet coins have no value. Nothing in this app is financial advice and no warranty is provided.</string>
+    <string name="about_brand_title">Brand and artwork</string>
+    <string name="about_brand_body">NovaVault is an original application. All icons, colors and artwork are original creations. The icon style named Nova Shield is inspired by common wallet design language but contains no third-party assets.</string>
+    <string name="about_licenses_title">Open source libraries</string>
+    <string name="about_licenses_body">Built with Kotlin, Jetpack Compose, Material 3, Hilt, Room, DataStore, Retrofit, OkHttp, kotlinx.serialization, BouncyCastle, ZXing, Coil and Robolectric. Their licenses are bundled in the repository.</string>
+</resources>
