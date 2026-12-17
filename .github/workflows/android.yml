@@ -15,6 +15,12 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v4
+        with:
+          # Fetch by branch name instead of the pinned commit SHA: some GitHub
+          # git backends refuse fetch-by-SHA (uploadpack.allowAnySHA1InWant),
+          # which manifests as "couldn't find remote ref <sha>" in checkout.
+          ref: main
+          fetch-depth: 1
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
