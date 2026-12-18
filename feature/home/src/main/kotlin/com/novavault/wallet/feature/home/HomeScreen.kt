@@ -205,10 +205,12 @@ fun HomeScreen(
             }
             else -> {
                 items(state.tokenRows.size, key = { state.tokenRows[it].key }) { i ->
+                    // capture the row at composition time so a click that races a
+                    // list update can never read a stale index
+                    val row = state.tokenRows[i]
                     TokenRow(
-                        row = state.tokenRows[i],
+                        row = row,
                         onClick = {
-                            val row = state.tokenRows[i]
                             if (row.assetId != null) onOpenAsset(row.assetId) else onOpenBalanceStudio()
                         },
                     )
