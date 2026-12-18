@@ -2,9 +2,23 @@
 
 **A premium Android cryptocurrency wallet demo — now with read-only TRON Mainnet support.** Original brand, original artwork, honest data labels. NovaVault can VIEW live mainnet data but can never move real assets, never transmits secrets off device, and never shows a number without telling you where it came from.
 
-> **Status:** v2.0.0 — complete, buildable, testable. **161 unit tests passing (0 failures, 0 skipped)** across 13 modules, including Robolectric-backed Compose UI tests.
+> **Status:** v2.1.0 — complete, buildable, testable. **163 unit tests passing (0 failures, 0 skipped)** across 13 modules, including Robolectric-backed Compose UI tests.
 >
 > **This is not a real-money wallet.** Balances and history from TRON Mainnet are shown strictly READ-ONLY. Testnet coins have no value. Everything labelled `DEMO` is simulated locally in Balance Studio.
+
+---
+
+## What's new in 2.1 (Trust-style UI)
+
+The complete user interface was redesigned around the classic multi-chain wallet look:
+
+1. **Light-first palette.** White background, soft gray surfaces, vivid blue accent (`#3B49FF`), green/red for positive/negative changes. The dark theme keeps its navy surfaces with the same blue accent.
+2. **Floating pill bottom navigation.** A rounded pill holds three icon destinations (Home, Markets, Swap) with a circular search button on the right, exactly like the reference design; the bar is shown only on the three top screens and handles the navigation-bar inset once.
+3. **Home screen.** Wallet-selector pill (opens the wallet manager), history and QR circle buttons, large balance hero with the USD reference value and a persistent network status pill, Send / Receive / Swap / Assets action tiles, and Trust-style token rows. VERIFIED / SIMULATED badges are kept on every number.
+4. **Markets.** Centered title, quick-access cards (Swap, Balance Studio), "Top traded (24h)" horizontal cards, All/Gainers/Losers filters and sparkline rows.
+5. **Settings.** Flat icon rows with grouped dividers and a Balance Studio promo card. A new **Preferences** screen holds Theme / Language / Hide balances as title+subtitle rows with dialogs (all persisted through the same settings repository); Node Settings opens the network screen.
+6. **Wallet manager.** Gray wallet cards with a shield avatar, a blue dot for wallets that are not backed up, an Active chip, and a three-dot menu (add account / rename / delete). Bottom pills: Add wallet and backup guide.
+7. **Everything else.** Pill-shaped primary/secondary buttons, borderless gray cards, centered screen headers with back arrows for Activity, Assets, Asset detail, Receive and Send. Existing features (Balance Studio, Icon Studio, network settings, security info) are unchanged and still reachable from Settings.
 
 ---
 
@@ -29,7 +43,7 @@
 - Balance Studio: staged simulated portfolios over REAL token identities with preview, apply, reset, discard, multiple profiles
 - App Icon Studio: 8 original launcher styles switched via activity aliases
 - Markets (Discover) with CoinGecko reference data and a clearly-labelled non-executable swap demo
-- 161 unit tests incl. canonical BIP39/BIP32 vectors, MockWebServer parsing tests, mainnet read-only guard tests and Compose UI tests
+- 163 unit tests incl. canonical BIP39/BIP32 vectors, MockWebServer parsing tests, mainnet read-only guard tests and Compose UI tests
 - GitHub Actions CI producing a debug APK on every push/PR
 
 ## Requirements
@@ -208,9 +222,9 @@ Each network has its own balances, token metadata, transaction cache and history
 | balance-studio | 20 | ViewModel lifecycle, catalog picker UI, seed catalog integrity, portfolio math |
 | core:security | 15 | BIP39/BIP32 canonical vectors, address validation |
 | core:blockchain | 16 | TRON adapter mapping, metadata resolution, malformed data handling |
-| feature:settings | 9 | Network policies, Settings screen UI (sections, persistence, controls) |
+| feature:settings | 10 | Network policies, Preferences screen UI (rows, persistence, dialogs) |
 | feature:wallet | 9 | Create/import flows, mnemonic input validation |
-| app | 7 | Bottom bar consistency + bottom bar UI (5 destinations, routing) |
+| app | 8 | Bottom bar consistency + floating pill bottom bar UI (pill destinations, search routing) |
 | feature:assets | 7 | Send input validation |
 | feature:icon-studio | 6 | Icon alias registry |
 | feature:markets | 5 | Discover state, swap quotes |
