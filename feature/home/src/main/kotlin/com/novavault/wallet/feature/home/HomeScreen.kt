@@ -62,12 +62,15 @@ fun HomeScreen(
     onOpenBalanceStudio: () -> Unit,
     onOpenWallets: () -> Unit,
     onOpenSwap: () -> Unit,
+    onOpenNetworkSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val nativeId = "tron-native"
     var showBuyInfo by remember { mutableStateOf(false) }
+    var showReadOnlyInfo by remember { mutableStateOf(false) }
+    var showWatchInfo by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -138,13 +141,23 @@ fun HomeScreen(
                 ActionTile(
                     label = stringResource(R.string.home_send),
                     iconRes = UiR.drawable.ic_send,
-                    onClick = { onOpenSend(nativeId) },
+                    onClick = {
+                        // TRON keeps its existing send flow (testnet demo / mainnet
+                        // guard); all other chains are strictly watch-only here
+                        if (state.isTron) onOpenSend(nativeId) else showReadOnlyInfo = true
+                    },
                     modifier = Modifier.weight(1f),
                 )
                 ActionTile(
                     label = stringResource(R.string.home_receive),
                     iconRes = UiR.drawable.ic_receive,
-                    onClick = { onOpenReceive(nativeId) },
+                    onClick = {
+                        if (!state.isTron) {
+                            showWatchInfo = true
+                        } else {
+                            onOpenReceive(nativeId)
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                 )
                 ActionTile(
@@ -195,6 +208,19 @@ fun HomeScreen(
                     onRetry = { viewModel.refresh() },
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
+            }
+            state.tokenRows.isEmpty() && state.needsWatchAddress -> item {
+                EmptyState(
+                    iconRes = UiR.drawable.ic_eye,
+                    title = stringResource(R.string.home_watch_missing_title),
+                    message = stringResource(R.string.home_watch_missing_body),
+                )
+                androidx.compose.material3.TextButton(
+                    onClick = onOpenNetworkSettings,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                ) {
+                    Text(stringResource(R.string.home_watch_open_settings))
+                }
             }
             state.tokenRows.isEmpty() -> item {
                 EmptyState(
@@ -333,6 +359,38 @@ fun HomeScreen(
             confirmButton = {
                 TextButton(onClick = { showBuyInfo = false }) {
                     Text(stringResource(R.string.home_buy_dialog_ok))
+                }
+            },
+        )
+    }
+    if (showReadOnlyInfo) {
+        AlertDialog(
+            onDismissRequest = { showReadOnlyInfo = false },
+            title = { Text(stringResource(R.string.home_readonly_dialog_title, state.activeChainLabel)) },
+            text = { Text(stringResource(R.string.home_readonly_dialog_body)) },
+            confirmButton = {
+                TextButton(onClick = { showReadOnlyInfo = false }) {
+                    Text(stringResource(R.string.home_buy_dialog_ok))
+                }
+            },
+        )
+    }
+    if (showWatchInfo) {
+        AlertDialog(
+            onDismissRequest = { showWatchInfo = false },
+            title = { Text(stringResource(R.string.home_watch_dialog_title, state.activeChainLabel)) },
+            text = { Text(stringResource(R.string.home_watch_dialog_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showWatchInfo = false
+                    onOpenNetworkSettings()
+                }) {
+                    Text(stringResource(R.string.home_watch_open_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showWatchInfo = false }) {
+                    Text(stringResource(R.string.btn_cancel_home))
                 }
             },
         )

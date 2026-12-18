@@ -76,4 +76,10 @@ data class HomeUiState(
     val isReadOnly: Boolean = false,
     /** User-configured branding name shown in the header (Settings > App name). */
     val appName: String? = null,
+    /** Display name of the active chain (e.g. "Ethereum"). */
+    val activeChainLabel: String = "TRON",
+    /** True when the active chain needs a watch-only address before it can show data. */
+    val needsWatchAddress: Boolean = false,
+    /** True when the dashboard is showing TRON (the only chain with its own wallet). */
+    val isTron: Boolean = true,
 )

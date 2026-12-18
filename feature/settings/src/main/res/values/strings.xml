@@ -63,6 +63,19 @@
     <string name="network_latency">Latency: %1$d ms</string>
     <string name="network_status_idle">Run a probe to fetch the current block and latency. No data is cached or invented.</string>
     <string name="network_probe_now">Probe now</string>
+    <string name="network_status_active">Probes the currently selected chain: %1$s</string>
+    <string name="network_chains_section">Connected networks (read-only)</string>
+    <string name="network_chain_native"> - native currency</string>
+    <string name="network_watch_section">Watch address for %1$s</string>
+    <string name="network_watch_body">Enter a PUBLIC address to watch. NovaVault never asks for private keys or seed phrases for read-only networks and only shows live data for the address you enter.</string>
+    <string name="network_watch_hint">Public address</string>
+    <string name="network_watch_current_suffix">…</string>
+    <string name="network_watch_current">Saved: %1$s</string>
+    <string name="network_watch_saved">Saved - the Home dashboard now shows this address.</string>
+    <string name="network_watch_save">Save address</string>
+    <string name="network_watch_clear">Clear</string>
+    <string name="network_roadmap_section">Roadmap (not connected yet)</string>
+    <string name="network_planned_phase">Planned · Phase %1$d</string>
 
     <string name="security_title">Security information</string>
     <string name="security_storage_title">Key storage</string>

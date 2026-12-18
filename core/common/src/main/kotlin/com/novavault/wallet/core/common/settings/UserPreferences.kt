@@ -86,6 +86,14 @@ data class UserPreferences(
      * not changed at runtime - Android cannot rename an installed app safely.
      */
     val appName: String? = null,
+    /** Active chain for the dashboard (a [Chain.id]); default TRON. */
+    val activeChain: String = "tron",
+    /**
+     * Watch-only public addresses per chain, entered by the user in network
+     * settings. Public addresses ONLY - no key material is ever requested or
+     * stored for these chains.
+     */
+    val watchAddresses: Map<String, String> = emptyMap(),
 )
 
 /**

@@ -32,6 +32,33 @@ object Base58Check {
         decode(encoded)
     }.getOrNull()
 
+    /**
+     * Raw base58 decode WITHOUT checksum validation - used by chains whose
+     * addresses carry no checksum (Solana ed25519 pubkeys). Returns null when
+     * the string contains characters outside the base58 alphabet.
+     */
+    fun decodeRawOrNull(encoded: String): ByteArray? {
+        if (encoded.isEmpty()) return null
+        for (c in encoded) {
+            if (ALPHABET.indexOf(c) < 0) return null
+        }
+        var n = java.math.BigInteger.ZERO
+        for (c in encoded) {
+            n = n.multiply(java.math.BigInteger.valueOf(58)).add(java.math.BigInteger.valueOf(ALPHABET.indexOf(c).toLong()))
+        }
+        val bytes = n.toByteArray()
+        // BigInteger.toByteArray() adds a leading 0 sign byte; strip it
+        val stripped = when {
+            n.signum() == 0 -> ByteArray(0)
+            bytes[0].toInt() == 0 -> bytes.copyOfRange(1, bytes.size)
+            else -> bytes
+        }
+        val leadingZeros = encoded.takeWhile { it == '1' }.length
+        val result = ByteArray(leadingZeros + stripped.size)
+        stripped.copyInto(result, leadingZeros)
+        return result
+    }
+
     fun decode(encoded: String): ByteArray {
         var n = java.math.BigInteger.ZERO
         for (c in encoded) {

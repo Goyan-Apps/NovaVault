@@ -17,6 +17,9 @@ class PreferencesUserPreferencesRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) : UserPreferencesRepository {
 
+    /** DataStore key prefix for per-chain watch-only public addresses. */
+    private val WATCH_PREFIX = "watch_addr_"
+
     private object Keys {
         val theme = stringPreferencesKey("theme_mode")
         val language = stringPreferencesKey("language")
@@ -27,6 +30,7 @@ class PreferencesUserPreferencesRepository @Inject constructor(
         val iconAliasKey = stringPreferencesKey("icon_alias_key")
         val activeWalletId = longPreferencesKey("active_wallet_id")
         val appName = stringPreferencesKey("app_name")
+        val activeChain = stringPreferencesKey("active_chain")
     }
 
     override val current: UserPreferences
@@ -45,6 +49,15 @@ class PreferencesUserPreferencesRepository @Inject constructor(
             iconAliasKey = p[Keys.iconAliasKey] ?: "default",
             activeWalletId = p[Keys.activeWalletId],
             appName = p[Keys.appName]?.trim()?.takeIf { it.isNotEmpty() },
+            activeChain = p[Keys.activeChain] ?: "tron",
+            watchAddresses = p.asMap()
+                .keys
+                .filter { it.name.startsWith(WATCH_PREFIX) }
+                .mapNotNull { key ->
+                    val chainId = key.name.removePrefix(WATCH_PREFIX)
+                    (p[key] as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let { chainId to it }
+                }
+                .toMap(),
         )
     }
 
@@ -65,6 +78,24 @@ class PreferencesUserPreferencesRepository @Inject constructor(
 
     override suspend fun setActiveWalletId(walletId: Long?) = dataStore.edit {
         walletId?.let { v -> it[Keys.activeWalletId] = v } ?: it.remove(Keys.activeWalletId)
+    }.let { }
+
+    override suspend fun setActiveChain(chainId: String) = dataStore.edit {
+        if (chainId.isBlank() || chainId == "tron") {
+            it.remove(Keys.activeChain) // TRON is the default
+        } else {
+            it[Keys.activeChain] = chainId
+        }
+    }.let { }
+
+    /**
+     * Stores a watch-only PUBLIC address for a chain. Values are validated by
+     * the caller (the chain adapter); nothing here ever stores key material.
+     */
+    override suspend fun setWatchAddress(chainId: String, address: String?) = dataStore.edit {
+        val key = stringPreferencesKey(WATCH_PREFIX + chainId)
+        val trimmed = address?.trim()
+        if (trimmed.isNullOrEmpty()) it.remove(key) else it[key] = trimmed
     }.let { }
 }
 

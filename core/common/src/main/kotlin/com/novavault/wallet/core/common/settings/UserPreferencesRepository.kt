@@ -17,5 +17,11 @@ interface UserPreferencesRepository {
 
     /** Sets the in-app branding name; null/blank restores the default. */
     suspend fun setAppName(name: String?)
+
+    /** Selects the chain the dashboard displays (a [Chain.id]). */
+    suspend fun setActiveChain(chainId: String)
+
+    /** Stores a watch-only PUBLIC address for a chain; null clears it. */
+    suspend fun setWatchAddress(chainId: String, address: String?)
     suspend fun setActiveWalletId(walletId: Long?)
 }

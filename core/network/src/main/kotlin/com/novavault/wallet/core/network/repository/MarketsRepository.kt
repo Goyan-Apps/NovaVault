@@ -3,6 +3,7 @@ package com.novavault.wallet.core.network.repository
 import com.novavault.wallet.core.common.error.AppError
 import com.novavault.wallet.core.common.error.DataResult
 import com.novavault.wallet.core.network.api.MarketDataApi
+import com.novavault.wallet.core.network.dto.CoinContractDto
 import com.novavault.wallet.core.network.error.toAppError
 import com.novavault.wallet.core.network.model.CoinMarket
 import javax.inject.Inject
@@ -18,6 +19,11 @@ class MarketsRepository @Inject constructor(
 ) {
     private var cachedMarkets: List<CoinMarket>? = null
     private var cachedAt: Long = 0
+    private val cachedTokenPrices = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Double>>()
+
+    private companion object {
+        const val TOKEN_PRICE_TTL_MS = 5 * 60 * 1000L
+    }
 
     val lastKnownMarkets: List<CoinMarket>? get() = cachedMarkets
     val lastKnownAt: Long get() = cachedAt
@@ -49,6 +55,27 @@ class MarketsRepository @Inject constructor(
                 // serve stale data only when the failure is transport level, keep honest error
                 return DataResult.Failure(t.toAppError())
             }
+            DataResult.Failure(t.toAppError())
+        }
+    }
+
+    /**
+     * Reference USD price for one token contract on a CoinGecko platform.
+     * Results are cached per (platform, contract) with a small TTL so list
+     * rendering does not hammer the provider; failures surface as errors and
+     * never as invented prices.
+     */
+    suspend fun tokenPrice(platform: String, contract: String): DataResult<Double> {
+        val key = "$platform:$contract".lowercase()
+        cachedTokenPrices[key]?.let { (at, price) ->
+            if (System.currentTimeMillis() - at < TOKEN_PRICE_TTL_MS) return DataResult.Success(price)
+        }
+        return try {
+            val dto = api.tokenByContract(platform, contract)
+            val price = dto.priceUsd ?: return DataResult.Failure(AppError.NotAvailable)
+            cachedTokenPrices[key] = System.currentTimeMillis() to price
+            DataResult.Success(price)
+        } catch (t: Throwable) {
             DataResult.Failure(t.toAppError())
         }
     }

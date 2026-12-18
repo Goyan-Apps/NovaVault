@@ -1,6 +1,7 @@
 package com.novavault.wallet.core.network.api
 
 import com.novavault.wallet.core.network.dto.CoinCatalogRowDto
+import com.novavault.wallet.core.network.dto.CoinContractDto
 import com.novavault.wallet.core.network.dto.CoinMarketDto
 import com.novavault.wallet.core.network.dto.MarketChartDto
 import retrofit2.http.GET
@@ -28,6 +29,18 @@ interface MarketDataApi {
         @Query("vs_currency") currency: String = "usd",
         @Query("days") days: Int = 7,
     ): MarketChartDto
+
+    /** Reference price for one token contract on a CoinGecko platform ("ethereum", "binance-smart-chain"). */
+    @GET("api/v3/coins/{platform}/contract/{contract}")
+    suspend fun tokenByContract(
+        @Path("platform") platform: String,
+        @Path("contract") contract: String,
+        @Query("localization") localization: Boolean = false,
+        @Query("tickers") tickers: Boolean = false,
+        @Query("market_data") marketData: Boolean = true,
+        @Query("community_data") communityData: Boolean = false,
+        @Query("developer_data") developerData: Boolean = false,
+    ): CoinContractDto
 
     /** Top TRON-ecosystem tokens (reference prices + logos for the catalog). */
     @GET("api/v3/coins/markets")

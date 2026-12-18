@@ -20,6 +20,14 @@
     <string name="home_manage_studio">Manage simulated portfolio</string>
     <string name="home_hero_amount_sim_desc">Combined portfolio value %1$s, includes simulated Balance Studio values</string>
     <string name="home_hero_amount_desc">Portfolio value %1$s</string>
+    <string name="home_watch_missing_title">No address to watch</string>
+    <string name="home_watch_missing_body">This network is read-only in NovaVault. Enter a PUBLIC address to watch in Network Settings - NovaVault never asks for private keys or seed phrases, and shows only live on-chain data for that address.</string>
+    <string name="home_watch_open_settings">Open network settings</string>
+    <string name="home_readonly_dialog_title">%1$s is read-only</string>
+    <string name="home_readonly_dialog_body">NovaVault watches this blockchain read-only: it fetches live balances and history for public addresses but cannot sign or send transactions. Nothing on this network can move funds.</string>
+    <string name="home_watch_dialog_title">Receive on %1$s</string>
+    <string name="home_watch_dialog_body">Receive shows the watch-only public address configured for this network in Network Settings. NovaVault never generates or stores keys for this chain.</string>
+    <string name="btn_cancel_home">Cancel</string>
     <string name="home_tokens">Tokens</string>
     <string name="home_swap">Swap</string>
     <string name="home_balances_hidden">Balances are hidden</string>

@@ -114,6 +114,17 @@ object NetworkModule {
             .build()
             .create(MarketDataApi::class.java)
 
+    /** Blockstream Esplora REST API for Bitcoin mainnet (read-only, no key). */
+    @Provides
+    @Singleton
+    fun provideEsploraApi(okHttpClient: OkHttpClient, json: Json): com.novavault.wallet.core.network.api.EsploraApi =
+        Retrofit.Builder()
+            .baseUrl("https://blockstream.info/api/")
+            .client(okHttpClient)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(com.novavault.wallet.core.network.api.EsploraApi::class.java)
+
     /** HTTPS-only Tronscan base URL (public TRC-20 token directory). */
     const val TRONSCAN_BASE_URL = "https://apilist.tronscanapi.com/"
 

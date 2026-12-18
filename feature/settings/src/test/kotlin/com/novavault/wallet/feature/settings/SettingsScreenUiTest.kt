@@ -55,6 +55,8 @@ class SettingsScreenUiTest {
         override suspend fun setNetwork(id: String, customUrl: String?) { state.value = state.value.copy(networkId = id, customEndpointUrl = customUrl) }
         override suspend fun setIconAliasKey(key: String) { state.value = state.value.copy(iconAliasKey = key) }
         override suspend fun setAppName(name: String?) = Unit
+        override suspend fun setActiveChain(chainId: String) = Unit
+        override suspend fun setWatchAddress(chainId: String, address: String?) = Unit
         override suspend fun setActiveWalletId(walletId: Long?) { state.value = state.value.copy(activeWalletId = walletId) }
     }
 

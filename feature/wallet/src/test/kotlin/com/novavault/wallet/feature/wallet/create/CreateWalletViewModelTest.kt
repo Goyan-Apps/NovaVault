@@ -82,6 +82,8 @@ class CreateWalletViewModelTest {
         override suspend fun setNetwork(id: String, customUrl: String?) = Unit
         override suspend fun setIconAliasKey(key: String) = Unit
         override suspend fun setAppName(name: String?) = Unit
+        override suspend fun setActiveChain(chainId: String) = Unit
+        override suspend fun setWatchAddress(chainId: String, address: String?) = Unit
         override suspend fun setActiveWalletId(walletId: Long?) = Unit
     }
 

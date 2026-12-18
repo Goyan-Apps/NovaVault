@@ -7,6 +7,7 @@ import com.novavault.wallet.core.database.model.CatalogToken
 import com.novavault.wallet.core.network.api.MarketDataApi
 import com.novavault.wallet.core.network.api.TronTokenCatalogApi
 import com.novavault.wallet.core.network.dto.CoinCatalogRowDto
+import com.novavault.wallet.core.network.dto.CoinContractDto
 import com.novavault.wallet.core.network.dto.CoinMarketDto
 import com.novavault.wallet.core.network.dto.MarketChartDto
 import com.novavault.wallet.core.network.dto.TronscanTokenDto
@@ -65,6 +66,16 @@ class BalanceStudioViewModelTest {
             page: Int,
             sparkline: Boolean,
         ): List<CoinMarketDto> = emptyList()
+
+        override suspend fun tokenByContract(
+            platform: String,
+            contract: String,
+            localization: Boolean,
+            tickers: Boolean,
+            marketData: Boolean,
+            communityData: Boolean,
+            developerData: Boolean,
+        ): CoinContractDto = CoinContractDto()
 
         override suspend fun marketChart(coinId: String, currency: String, days: Int): MarketChartDto =
             MarketChartDto(prices = emptyList())

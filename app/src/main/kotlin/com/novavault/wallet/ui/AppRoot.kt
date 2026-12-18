@@ -182,6 +182,7 @@ private fun MainNavHost() {
                     onOpenBalanceStudio = { navController.navigate(Routes.BALANCE_STUDIO) },
                     onOpenWallets = { navController.navigate(Routes.WALLET_MANAGEMENT) },
                     onOpenSwap = { navController.navigate(Routes.SWAP) { launchSingleTop = true } },
+                    onOpenNetworkSettings = { navController.navigate(Routes.NETWORK_SETTINGS) },
                 )
             }
             composable(Routes.DISCOVER) {

@@ -7,8 +7,10 @@ import com.novavault.wallet.core.common.di.DefaultDispatcher
 import com.novavault.wallet.core.common.error.AppError
 import com.novavault.wallet.core.common.error.DataResult
 import com.novavault.wallet.core.common.model.Chain
+import com.novavault.wallet.core.common.settings.NetworkCatalog
 import com.novavault.wallet.core.common.settings.TronNetwork
 import com.novavault.wallet.core.common.settings.UserPreferencesRepository
+import com.novavault.wallet.core.common.settings.resolveActiveChain
 import com.novavault.wallet.core.common.settings.resolveNetwork
 import com.novavault.wallet.core.common.util.Format
 import com.novavault.wallet.core.database.data.DemoRepository
@@ -19,12 +21,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -34,6 +33,11 @@ import javax.inject.Inject
  * Dashboard state. Verified blockchain data and the user's Balance Studio
  * portfolio are combined only in the headline figure via [PortfolioAggregator];
  * their provenance stays separate internally and is explained in the UI.
+ *
+ * Multi-chain: the dashboard renders the ACTIVE chain (Settings > Networks).
+ * TRON uses the wallet's own derived address; every other chain is strictly
+ * watch-only and reads the PUBLIC address the user configured in network
+ * settings. No key material is ever requested for those chains.
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -54,16 +58,19 @@ class HomeViewModel @Inject constructor(
     private val refreshing = MutableStateFlow(false)
     private val initialLoading = MutableStateFlow(true)
     private val demoState = MutableStateFlow<List<com.novavault.wallet.core.database.model.DemoAssetDisplay>>(emptyList())
+    private val activeChainState = MutableStateFlow(Chain.TRON)
+    private val watchAddressState = MutableStateFlow<String?>(null)
     private var trxPriceRef: Double? = null
     private var priceBySymbol: Map<String, Double> = emptyMap()
     private var appName: String? = null
-    private var activeNetwork: TronNetwork = TronNetwork.NILE
 
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
     init {
-        // keep wallet/demo/hidden state live from their own flows
+        // keep wallet/demo/chain/hidden state live from their own flows
+        var lastChain: Chain? = null
+        var lastWatch: String? = null
         viewModelScope.launch(dispatcher) {
             combine(
                 walletRepository.wallets(),
@@ -71,24 +78,43 @@ class HomeViewModel @Inject constructor(
                 demoRepository.activeProfileAssets(),
             ) { wallets, prefs, demo ->
                 val wallet = wallets.firstOrNull { it.isActive } ?: wallets.firstOrNull()
-                val network = prefs.resolveNetwork()
-                activeNetwork = network
-                Triple(wallet, prefs, demo to network)
+                val chain = prefs.resolveActiveChain()
+                val tronNetwork = prefs.resolveNetwork()
+                Triple(wallet to prefs, chain to tronNetwork, demo)
             }
-                .collect { (wallet, prefs, pair) ->
-                    val (demo, network) = pair
+                .collect { (walletPrefs, chainNet, demo) ->
+                    val (wallet, prefs) = walletPrefs
+                    val (chain, tronNetwork) = chainNet
                     // single source of truth: the Home list is a projection of the
                     // same Balance Studio repository Balance Studio edits
                     demoState.value = demo
                     appName = prefs.appName?.trim()?.takeIf { it.isNotEmpty() }
+                    activeChainState.value = chain
+                    watchAddressState.value = prefs.watchAddresses[chain.id]
+                    val connected = NetworkCatalog.forChain(chain)
+                    val isTron = chain == Chain.TRON
+                    val label = when {
+                        isTron -> networkLabel(tronNetwork)
+                        connected != null -> connected.displayName
+                        else -> chain.displayName
+                    }
                     applyDerived {
                         it.copy(
                             wallet = wallet,
                             hidden = prefs.hideBalances,
-                            network = it.network.copy(endpointLabel = networkLabel(network)),
-                            isMainnet = network.isMainnet,
-                            isReadOnly = network.readOnly,
+                            network = it.network.copy(endpointLabel = label),
+                            isMainnet = if (isTron) tronNetwork.isMainnet else connected?.isMainnet ?: true,
+                            isReadOnly = if (isTron) tronNetwork.readOnly else connected?.readOnly ?: true,
+                            activeChainLabel = label,
+                            isTron = isTron,
                         )
+                    }
+                    // reload verified data when the active chain or its address changed
+                    val watch = watchAddressState.value
+                    if (chain != lastChain || watch != lastWatch) {
+                        lastChain = chain
+                        lastWatch = watch
+                        refresh()
                     }
                 }
         }
@@ -111,6 +137,7 @@ class HomeViewModel @Inject constructor(
             // portfolio. Unpriced entries contribute nothing - never an invented value.
             val aggregated = PortfolioAggregator.combine(verifiedState.value, demo, priceBySymbol)
             val hasAnything = verifiedState.value.isNotEmpty() || demo.isNotEmpty()
+            val needsWatch = activeChainState.value != Chain.TRON && watchAddressState.value.isNullOrBlank()
             patch(current).copy(
                 loading = initialLoading.value,
                 refreshing = refreshing.value,
@@ -133,6 +160,7 @@ class HomeViewModel @Inject constructor(
                 activityError = activityError.value,
                 balancesError = balancesError.value,
                 appName = appName,
+                needsWatchAddress = needsWatch,
             )
         }
     }
@@ -213,8 +241,20 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** Public address for the active chain: derived TRON account or watch address. */
+    private suspend fun resolveAddress(): String? {
+        val chain = activeChainState.value
+        if (chain == Chain.TRON) {
+            val wallet = walletRepository.activeWallet() ?: return null
+            return wallet.accounts.firstOrNull()?.address
+        }
+        return watchAddressState.value?.takeIf { it.isNotBlank() }
+    }
+
     private suspend fun probeNetwork() {
-        val adapter = chainRegistry.adapterFor(Chain.TRON) ?: run {
+        val chain = activeChainState.value
+        val adapter = chainRegistry.adapterFor(chain)
+        if (adapter == null) {
             networkState.value = NetworkUiState(checking = false, reachable = false, errorMessage = "Adapter missing")
             return
         }
@@ -236,15 +276,13 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun loadBalances() {
-        val wallet = walletRepository.activeWallet() ?: run {
+        val chain = activeChainState.value
+        val address = resolveAddress() ?: run {
             verifiedState.value = emptyList()
+            balancesError.value = null
             return
         }
-        val address = wallet.accounts.firstOrNull()?.address ?: run {
-            verifiedState.value = emptyList()
-            return
-        }
-        val adapter = chainRegistry.adapterFor(Chain.TRON)
+        val adapter = chainRegistry.adapterFor(chain)
         when (val result = adapter?.getBalances(address) ?: DataResult.Failure(AppError.NotAvailable)) {
             is DataResult.Success -> {
                 verifiedState.value = result.data
@@ -259,12 +297,13 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun loadActivity() {
-        val wallet = walletRepository.activeWallet() ?: run {
+        val chain = activeChainState.value
+        val address = resolveAddress() ?: run {
             activityState.value = emptyList()
+            activityError.value = null
             return
         }
-        val address = wallet.accounts.firstOrNull()?.address ?: return
-        val adapter = chainRegistry.adapterFor(Chain.TRON)
+        val adapter = chainRegistry.adapterFor(chain)
         when (val result = adapter?.getTransactions(address, 20) ?: DataResult.Failure(AppError.NotAvailable)) {
             is DataResult.Success -> {
                 activityState.value = result.data
@@ -279,6 +318,12 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun loadChart() {
+        // the reference chart is a TRX feature; other chains get no invented chart
+        if (activeChainState.value != Chain.TRON) {
+            chartState.value = ChartUiState.Unavailable("No reference chart for this network.")
+            loadPriceMap()
+            return
+        }
         when (val result = marketsRepository.marketChart("tron", days = 7)) {
             is DataResult.Success -> {
                 val points = result.data.map { it.toFloat() }
@@ -294,11 +339,15 @@ class HomeViewModel @Inject constructor(
             is DataResult.Failure -> chartState.value = ChartUiState.Unavailable(result.error.userMessage())
         }
         // TRX reference price is independent of the chart succeeding
+        loadPriceMap()
+    }
+
+    private suspend fun loadPriceMap() {
         when (val markets = marketsRepository.markets(forceRefresh = false)) {
             is DataResult.Success -> {
                 trxPriceRef = markets.data.firstOrNull { it.symbol.equals("TRX", true) }?.priceUsd
-                // reference prices for verified TRC-20 rows; symbols without a
-                // market price simply have no USD reference (never invented)
+                // reference prices for verified rows across chains; symbols
+                // without a market price simply have no USD reference
                 priceBySymbol = markets.data
                     .mapNotNull { m -> m.priceUsd?.let { m.symbol.uppercase() to it } }
                     .toMap()

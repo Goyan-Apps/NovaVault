@@ -2,11 +2,30 @@
 
 **A premium Android cryptocurrency wallet demo — now with read-only TRON Mainnet support.** Original brand, original artwork, honest data labels. NovaVault can VIEW live mainnet data but can never move real assets, never transmits secrets off device, and never shows a number without telling you where it came from.
 
-> **Status:** v2.2.0 — complete, buildable, testable. **174 unit tests passing (0 failures, 0 skipped)** across 13 modules, including Robolectric-backed Compose UI tests.
+> **Status:** v2.3.0 — complete, buildable, testable. Unit tests passing (0 failures) across 13 modules including Robolectric-backed Compose UI tests, plus LIVE connectivity tests for every connected network (run with `LIVE_NET=1`; skipped offline).
 >
 > **This is not a real-money wallet.** Balances and history from TRON Mainnet are shown strictly READ-ONLY. Testnet coins have no value. Everything labelled `DEMO` is simulated locally in Balance Studio.
 
 ---
+
+## What's new in 2.3 (Multi-chain read-only connectivity - Phase 1)
+
+NovaVault now talks to five real mainnet networks through a modular adapter layer, strictly read-only. The dashboard, Balance Studio, themes and navigation from 2.2 are unchanged.
+
+1. **Connected networks (each verified live before shipping).** TRON Mainnet (TronGrid REST), Ethereum (publicnode primary, cloudflare-eth fallback), BNB Smart Chain (publicnode primary, binance dataseed fallback), Bitcoin (Blockstream Esplora) and Solana (public JSON-RPC). Every adapter reports its chain identity: EVM endpoints must answer `eth_chainId` with the expected `0x1` / `0x38`, Solana must answer `getVersion`, or the network is marked unreachable.
+2. **Modular architecture.** One `ChainAdapter` interface + `ChainRegistry`; each chain has its own adapter (EVM JSON-RPC shared client, Esplora, Solana RPC) and one DI entry in `ChainModule`. Adding a network touches no feature module. Remaining roadmap chains are listed honestly as "Planned · Phase 2/3" in network settings - never as supported.
+3. **Watch-only model.** TRON keeps the wallet's own derived address. Every other connected chain watches a PUBLIC address the user enters in Settings > Networks (validated per chain: EIP-55 checksum, base58check P2PKH/P2SH, BIP-173 bech32/bech32m, 32-byte base58 for Solana). No seed phrases or private keys are ever requested, generated or stored for these chains; nothing can sign or broadcast.
+4. **Dashboard integration.** The Home headline, token rows and activity feed render the ACTIVE chain's live data; verified values carry the green dot, Balance Studio values keep the orange dot, and the two stay separate. The network pill and status probe follow the active chain. Missing data is shown honestly: price-less rows show "Price N/A", EVM transaction history (needs an indexer) and Solana token names (not carried by RPC) are reported as unavailable, not invented.
+5. **Curated real token contracts.** EVM adapters probe a small list of REAL mainnet contracts (USDT/USDC/WETH on Ethereum; Binance-Peg USDT/USDC, WBNB, CAKE on BSC) and fetch symbol/decimals/name live from the chain. This is not a full holdings inventory - a public node cannot enumerate ERC-20 holdings - and it is documented as such.
+6. **Reliability.** Timeouts, HTTP errors, 429 rate limits and JSON-RPC error objects map to typed errors; the EVM client falls back to a secondary endpoint once per call. Prices come from the same CoinGecko provider as before (native coins via the top-markets feed, token contracts via the contract endpoint with a 5-minute cache).
+
+### Network roadmap status
+
+| Phase | Networks | Status |
+| --- | --- | --- |
+| 1 | TRON, Ethereum, BNB Smart Chain, Bitcoin, Solana | Connected (live-verified, read-only) |
+| 2 | Polygon, Arbitrum One, Optimism, Base, Avalanche C-Chain, TON | Planned - no adapter, shown as planned in UI |
+| 3 | XRP Ledger, Cardano, Sui, Aptos, Dogecoin, Litecoin, Bitcoin Cash | Planned - no adapter, shown as planned in UI |
 
 ## What's new in 2.2 (Home dashboard + Balance Studio integration)
 
