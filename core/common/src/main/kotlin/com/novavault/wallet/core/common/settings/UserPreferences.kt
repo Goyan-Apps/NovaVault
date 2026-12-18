@@ -80,6 +80,12 @@ data class UserPreferences(
     val customEndpointUrl: String? = null,
     val iconAliasKey: String = "default",
     val activeWalletId: Long? = null,
+    /**
+     * Optional user-defined branding name shown in the app (Settings). Null or
+     * blank keeps the default NovaVault branding. The Android launcher label is
+     * not changed at runtime - Android cannot rename an installed app safely.
+     */
+    val appName: String? = null,
 )
 
 /**

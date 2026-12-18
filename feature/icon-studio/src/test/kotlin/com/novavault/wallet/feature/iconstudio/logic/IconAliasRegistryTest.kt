@@ -42,4 +42,11 @@ class IconAliasRegistryTest {
         val keys = IconAliasRegistry.options.map { it.key }
         assertTrue(keys.containsAll(listOf("light", "blue", "purple", "gold", "minimal", "nova_shield", "onyx", "default")))
     }
+
+    @Test
+    fun userSuppliedShieldOptionExists() {
+        val trust = IconAliasRegistry.optionFor("trust_shield")!!
+        assertEquals(".LauncherTrust", trust.componentName)
+        assertTrue(IconAliasRegistry.aliases.any { it.key == "trust_shield" })
+    }
 }

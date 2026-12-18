@@ -3,7 +3,7 @@
     <string name="icon_studio_title">App Icon Studio</string>
     <string name="icon_studio_subtitle">Pick an original NovaVault launcher style</string>
     <string name="icon_studio_original_title">Original artwork only</string>
-    <string name="icon_studio_original_body">Every variant is original NovaVault art. The Nova Shield option mimics a familiar layout style but contains no third-party assets and is not affiliated with any other app.</string>
+    <string name="icon_studio_original_body">Variants marked original are NovaVault art; the Nova Shield option mimics a familiar layout style without third-party assets. Trust Shield uses the emblem supplied by the app owner. NovaVault is not affiliated with any other app.</string>
     <string name="icon_studio_restore">Restore default icon</string>
     <string name="icon_studio_current">Active</string>
     <string name="icon_studio_custom_note">Custom images: Android launcher icons are switched through pre-declared activity aliases, so arbitrary user photos cannot be applied at runtime. Color and style variants above are the supported customisation for v1.0.</string>

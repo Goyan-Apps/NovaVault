@@ -16,6 +16,10 @@ data class DemoAssetDisplay(
     val decimals: Int = 6,
     val priceIsReference: Boolean = false,
     val logoUrl: String? = null,
+    /** Independent Home-list visibility controlled by the user in Balance Studio. */
+    val enabled: Boolean = true,
+    /** Manual ordering; smaller values sort first. */
+    val sortOrder: Int = 0,
 ) {
     /** True when the token identity comes from the real TRON catalog. */
     val isRealToken: Boolean get() = !contractAddress.isNullOrBlank()

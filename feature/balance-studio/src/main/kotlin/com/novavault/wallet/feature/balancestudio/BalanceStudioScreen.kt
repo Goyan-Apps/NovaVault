@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -173,6 +174,9 @@ fun BalanceStudioScreen(
                     onAmountChange = { viewModel.updateAmount(asset.tokenId, it) },
                     onPriceChange = { viewModel.updatePrice(asset.tokenId, it) },
                     onRemove = { viewModel.removeAsset(asset.tokenId) },
+                    onToggleVisible = { viewModel.setAssetEnabled(asset.tokenId, !asset.enabled) },
+                    onMoveUp = { viewModel.moveAsset(asset.tokenId, up = true) },
+                    onMoveDown = { viewModel.moveAsset(asset.tokenId, up = false) },
                 )
             }
             item {
@@ -320,6 +324,9 @@ private fun StagedAssetCard(
     onAmountChange: (String) -> Unit,
     onPriceChange: (String) -> Unit,
     onRemove: () -> Unit,
+    onToggleVisible: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
 ) {
     NovaCard(contentPadding = 14.dp) {
         Column {
@@ -339,6 +346,37 @@ private fun StagedAssetCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+                IconButton(onClick = onToggleVisible) {
+                    Icon(
+                        painterResource(if (asset.enabled) UiR.drawable.ic_eye else UiR.drawable.ic_eye_off),
+                        contentDescription = stringResource(
+                            if (asset.enabled) R.string.studio_hide_from_home else R.string.studio_show_on_home,
+                        ),
+                        tint = if (asset.enabled) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                    )
+                }
+                Column {
+                    IconButton(onClick = onMoveUp, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            painterResource(UiR.drawable.ic_chevron_down),
+                            contentDescription = stringResource(R.string.studio_move_up),
+                            modifier = Modifier
+                                .size(18.dp)
+                                .rotate(180f),
+                        )
+                    }
+                    IconButton(onClick = onMoveDown, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            painterResource(UiR.drawable.ic_chevron_down),
+                            contentDescription = stringResource(R.string.studio_move_down),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
                 IconButton(onClick = onRemove) {
                     Icon(painterResource(UiR.drawable.ic_trash), contentDescription = stringResource(R.string.studio_remove))

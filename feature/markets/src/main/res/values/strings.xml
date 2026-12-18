@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discover_title">Markets</string>
+    <string name="discover_tab">Discover</string>
     <string name="discover_subtitle">Market reference data via CoinGecko (mainnet prices, for context only)</string>
     <string name="discover_search">Search markets</string>
     <string name="discover_refresh">Refresh</string>

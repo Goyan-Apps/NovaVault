@@ -55,6 +55,7 @@ object NovaColors {
     val LightOutline = Color(0xFFE9ECF2)
 
     // Data source tints (identical semantics in both themes)
+    val SimulatedOrange = Color(0xFFFF8A00)
     val VerifiedTint = Color(0xFF22D3A7)
     val DemoTint = Color(0xFFF5B942)
     val UnavailableTint = Color(0xFF8A97B2)

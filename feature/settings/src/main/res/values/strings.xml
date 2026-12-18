@@ -30,9 +30,16 @@
     <string name="settings_studios">Studios</string>
     <string name="settings_balance_studio">Balance Studio (demo data)</string>
     <string name="settings_icon_studio">App Icon Studio</string>
+    <string name="settings_app_name">App name</string>
+    <string name="settings_app_name_default">NovaVault (default)</string>
+    <string name="settings_app_name_dialog_title">Change app name</string>
+    <string name="settings_app_name_hint">App name</string>
+    <string name="settings_app_name_note">Shown as branding inside the app. Saving an empty name restores the default. The Android launcher label always stays NovaVault.</string>
+    <string name="settings_app_name_reset">Use default name</string>
     <string name="settings_about_section">About</string>
     <string name="settings_about">About NovaVault</string>
     <string name="btn_cancel">Cancel</string>
+    <string name="btn_save">Save</string>
     <string name="settings_testnet_note_title">Demo-first application</string>
     <string name="settings_testnet_note_body">Transfers and swaps are not executable in this version. Testnet networks carry play-money only; TRON Mainnet is available strictly READ-ONLY: balances, tokens and history can be viewed, but nothing can ever be sent, signed or broadcast.</string>
     <string name="btn_back">Back</string>

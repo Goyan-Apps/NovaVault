@@ -81,6 +81,7 @@ class CreateWalletViewModelTest {
         override suspend fun setHideBalances(hidden: Boolean) = Unit
         override suspend fun setNetwork(id: String, customUrl: String?) = Unit
         override suspend fun setIconAliasKey(key: String) = Unit
+        override suspend fun setAppName(name: String?) = Unit
         override suspend fun setActiveWalletId(walletId: Long?) = Unit
     }
 

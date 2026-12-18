@@ -164,5 +164,6 @@ private fun previewResFor(name: String): Int? = when (name) {
     "ic_launcher_fg_minimal" -> com.novavault.wallet.feature.iconstudio.R.drawable.ic_launcher_fg_minimal
     "ic_launcher_fg_nova_shield" -> com.novavault.wallet.feature.iconstudio.R.drawable.ic_launcher_fg_nova_shield
     "ic_launcher_fg_onyx" -> com.novavault.wallet.feature.iconstudio.R.drawable.ic_launcher_fg_onyx
+    "ic_launcher_fg_trust" -> com.novavault.wallet.feature.iconstudio.R.drawable.ic_launcher_fg_trust
     else -> null
 }

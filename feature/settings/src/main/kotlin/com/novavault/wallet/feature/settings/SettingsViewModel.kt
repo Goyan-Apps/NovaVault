@@ -25,4 +25,7 @@ class SettingsViewModel @Inject constructor(
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { preferences.setThemeMode(mode) }
     fun setLanguage(language: LanguageOption) = viewModelScope.launch { preferences.setLanguage(language) }
     fun setHideBalances(hidden: Boolean) = viewModelScope.launch { preferences.setHideBalances(hidden) }
+
+    /** Stores the user-defined branding name; blank/null restores the default. */
+    fun setAppName(name: String?) = viewModelScope.launch { preferences.setAppName(name) }
 }

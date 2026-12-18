@@ -80,7 +80,7 @@ class DemoRepository @Inject constructor(
     suspend fun replaceAssets(profileId: Long, displays: List<DemoAssetDisplay>) = withContext(ioDispatcher) {
         demoDao.replaceAssets(
             profileId,
-            displays.map {
+            displays.mapIndexed { index, it ->
                 DemoAssetEntity(
                     id = it.id,
                     profileId = profileId,
@@ -94,9 +94,23 @@ class DemoRepository @Inject constructor(
                     decimals = it.decimals,
                     priceIsReference = it.priceIsReference,
                     logoUrl = it.logoUrl,
+                    enabled = it.enabled,
+                    // the staged list order is the user's chosen order; the DAO
+                    // loads by (sortOrder, id) so index normalizes loss-free
+                    sortOrder = index,
                 )
             },
         )
+    }
+
+    /** Toggles one asset's Home visibility immediately (independent per asset). */
+    suspend fun setAssetEnabled(assetId: Long, enabled: Boolean) = withContext(ioDispatcher) {
+        demoDao.setAssetEnabled(assetId, enabled)
+    }
+
+    /** Persists a manual reordering: [orderedIds] is the full new order. */
+    suspend fun reorderAssets(orderedIds: List<Long>) = withContext(ioDispatcher) {
+        demoDao.updateAssetOrder(orderedIds)
     }
 
     suspend fun resetProfile(profileId: Long) = withContext(ioDispatcher) { demoDao.zeroAmountsFor(profileId) }
@@ -114,5 +128,7 @@ class DemoRepository @Inject constructor(
         decimals = decimals,
         priceIsReference = priceIsReference,
         logoUrl = logoUrl,
+        enabled = enabled,
+        sortOrder = sortOrder,
     )
 }

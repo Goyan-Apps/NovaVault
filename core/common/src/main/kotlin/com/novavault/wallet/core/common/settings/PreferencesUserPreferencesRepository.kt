@@ -26,6 +26,7 @@ class PreferencesUserPreferencesRepository @Inject constructor(
         val customEndpointUrl = stringPreferencesKey("custom_endpoint_url")
         val iconAliasKey = stringPreferencesKey("icon_alias_key")
         val activeWalletId = longPreferencesKey("active_wallet_id")
+        val appName = stringPreferencesKey("app_name")
     }
 
     override val current: UserPreferences
@@ -43,6 +44,7 @@ class PreferencesUserPreferencesRepository @Inject constructor(
             customEndpointUrl = p[Keys.customEndpointUrl],
             iconAliasKey = p[Keys.iconAliasKey] ?: "default",
             activeWalletId = p[Keys.activeWalletId],
+            appName = p[Keys.appName]?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -50,6 +52,11 @@ class PreferencesUserPreferencesRepository @Inject constructor(
     override suspend fun setLanguage(language: LanguageOption) = dataStore.edit { it[Keys.language] = language.name }.let { }
     override suspend fun setHideBalances(hidden: Boolean) = dataStore.edit { it[Keys.hideBalances] = hidden }.let { }
     override suspend fun setIconAliasKey(key: String) = dataStore.edit { it[Keys.iconAliasKey] = key }.let { }
+
+    override suspend fun setAppName(name: String?) = dataStore.edit {
+        val trimmed = name?.trim()
+        if (trimmed.isNullOrEmpty()) it.remove(Keys.appName) else it[Keys.appName] = trimmed
+    }.let { }
 
     override suspend fun setNetwork(id: String, customUrl: String?) = dataStore.edit {
         it[Keys.networkId] = id

@@ -7,12 +7,10 @@ import com.novavault.wallet.core.common.di.DefaultDispatcher
 import com.novavault.wallet.core.common.error.AppError
 import com.novavault.wallet.core.common.error.DataResult
 import com.novavault.wallet.core.common.model.Chain
-import com.novavault.wallet.core.common.model.DataSource
 import com.novavault.wallet.core.common.settings.TronNetwork
 import com.novavault.wallet.core.common.settings.UserPreferencesRepository
 import com.novavault.wallet.core.common.settings.resolveNetwork
 import com.novavault.wallet.core.common.util.Format
-import com.novavault.wallet.core.common.util.MoneyMath
 import com.novavault.wallet.core.database.data.DemoRepository
 import com.novavault.wallet.core.database.data.WalletRepository
 import com.novavault.wallet.core.network.repository.MarketsRepository
@@ -33,8 +31,9 @@ import java.math.BigDecimal
 import javax.inject.Inject
 
 /**
- * Dashboard state. Verified blockchain data and simulated demo data are kept in
- * separate state fields and never merged; the UI labels each section explicitly.
+ * Dashboard state. Verified blockchain data and the user's Balance Studio
+ * portfolio are combined only in the headline figure via [PortfolioAggregator];
+ * their provenance stays separate internally and is explained in the UI.
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -54,7 +53,10 @@ class HomeViewModel @Inject constructor(
     private val activityError = MutableStateFlow<String?>(null)
     private val refreshing = MutableStateFlow(false)
     private val initialLoading = MutableStateFlow(true)
+    private val demoState = MutableStateFlow<List<com.novavault.wallet.core.database.model.DemoAssetDisplay>>(emptyList())
     private var trxPriceRef: Double? = null
+    private var priceBySymbol: Map<String, Double> = emptyMap()
+    private var appName: String? = null
     private var activeNetwork: TronNetwork = TronNetwork.NILE
 
     private val _state = MutableStateFlow(HomeUiState())
@@ -75,6 +77,10 @@ class HomeViewModel @Inject constructor(
             }
                 .collect { (wallet, prefs, pair) ->
                     val (demo, network) = pair
+                    // single source of truth: the Home list is a projection of the
+                    // same Balance Studio repository Balance Studio edits
+                    demoState.value = demo
+                    appName = prefs.appName?.trim()?.takeIf { it.isNotEmpty() }
                     applyDerived {
                         it.copy(
                             wallet = wallet,
@@ -82,19 +88,11 @@ class HomeViewModel @Inject constructor(
                             network = it.network.copy(endpointLabel = networkLabel(network)),
                             isMainnet = network.isMainnet,
                             isReadOnly = network.readOnly,
-                            demoAssets = demo,
-                            demoTotalUsdText = if (demo.isEmpty()) {
-                                null
-                            } else {
-                                Format.usd(
-                                    MoneyMath.portfolioTotal(demo.map { d -> d.amount to (d.priceOverride ?: BigDecimal.ZERO) }),
-                                )
-                            },
                         )
                     }
                 }
         }
-        listOf(networkState, verifiedState, balancesError, chartState, activityState, activityError, refreshing, initialLoading)
+        listOf(networkState, verifiedState, balancesError, chartState, activityState, activityError, refreshing, initialLoading, demoState)
             .forEach { flow ->
                 viewModelScope.launch(dispatcher) {
                     flow.collect { applyDerived { it } }
@@ -107,6 +105,12 @@ class HomeViewModel @Inject constructor(
     private fun applyDerived(patch: (HomeUiState) -> HomeUiState) {
         _state.update { current ->
             val native = verifiedState.value.firstOrNull { it.asset.kind == com.novavault.wallet.core.common.model.AssetKind.NATIVE }
+            val demo = demoState.value
+            val visibleDemo = PortfolioAggregator.visibleDemoAssets(demo)
+            // Combined headline = verified reference value + user's Balance Studio
+            // portfolio. Unpriced entries contribute nothing - never an invented value.
+            val aggregated = PortfolioAggregator.combine(verifiedState.value, demo, priceBySymbol)
+            val hasAnything = verifiedState.value.isNotEmpty() || demo.isNotEmpty()
             patch(current).copy(
                 loading = initialLoading.value,
                 refreshing = refreshing.value,
@@ -115,17 +119,70 @@ class HomeViewModel @Inject constructor(
                         current.network.blockHeight == n.blockHeight && current.network.errorMessage == n.errorMessage
                     ) current.network else n
                 },
-                verifiedBalances = verifiedState.value,
                 verifiedTotalText = native?.let { Format.amount(it.normalizedAmount) },
                 verifiedUsdReferenceText = trxPriceRef?.let { price ->
                     native?.let { Format.usd(it.normalizedAmount.multiply(BigDecimal.valueOf(price))) }
                 },
+                tokenRows = buildTokenRows(verifiedState.value, visibleDemo),
+                hasDemoAssets = demo.isNotEmpty(),
+                combinedUsdText = if (hasAnything) Format.usd(aggregated.combinedUsd) else null,
+                simulatedUsdText = if (aggregated.hasSimulatedContribution) Format.usd(aggregated.simulatedUsd) else null,
+                hasSimulatedContribution = aggregated.hasSimulatedContribution,
                 chart = chartState.value,
                 recentActivity = activityState.value.take(3),
                 activityError = activityError.value,
                 balancesError = balancesError.value,
+                appName = appName,
             )
         }
+    }
+
+    /**
+     * Unified list projection: verified rows first, then the enabled Balance
+     * Studio rows in the user's manual order. Every row keeps its own
+     * provenance indicator; a missing reference price renders as unavailable
+     * rather than an invented value.
+     */
+    private fun buildTokenRows(
+        verified: List<com.novavault.wallet.core.common.model.BalanceSnapshot>,
+        visibleDemo: List<com.novavault.wallet.core.database.model.DemoAssetDisplay>,
+    ): List<HomeTokenRow> {
+        val verifiedRows = verified.map { snap ->
+            val price = priceBySymbol[snap.asset.symbol.uppercase()]
+            HomeTokenRow(
+                key = "verified:${snap.asset.id}",
+                name = snap.asset.name,
+                symbol = snap.asset.symbol,
+                glyph = snap.asset.glyph,
+                logoUrl = null,
+                quantityText = if (snap.decimalsKnown) {
+                    "${Format.amount(snap.normalizedAmount)} ${snap.asset.symbol}"
+                } else {
+                    snap.rawAmount
+                },
+                valueText = price?.let {
+                    Format.usd(snap.normalizedAmount.multiply(BigDecimal.valueOf(it)))
+                },
+                indicator = if (price != null) TokenIndicator.VERIFIED else TokenIndicator.UNAVAILABLE,
+                assetId = snap.asset.id,
+            )
+        }
+        val demoRows = visibleDemo.map { demo ->
+            HomeTokenRow(
+                key = "demo:${demo.contractAddress ?: demo.symbol}:${demo.id}",
+                name = demo.name,
+                symbol = demo.symbol,
+                glyph = demo.glyph,
+                logoUrl = demo.logoUrl,
+                quantityText = "${Format.amount(demo.amount)} ${demo.symbol}",
+                valueText = demo.priceOverride?.let { Format.usd(demo.amount.multiply(it)) },
+                // the origin of a simulated row never changes; only its value
+                // can be unavailable (still shown, never invented)
+                indicator = TokenIndicator.SIMULATED,
+                assetId = null,
+            )
+        }
+        return verifiedRows + demoRows
     }
 
     private fun networkLabel(network: TronNetwork): String = when {
@@ -240,6 +297,11 @@ class HomeViewModel @Inject constructor(
         when (val markets = marketsRepository.markets(forceRefresh = false)) {
             is DataResult.Success -> {
                 trxPriceRef = markets.data.firstOrNull { it.symbol.equals("TRX", true) }?.priceUsd
+                // reference prices for verified TRC-20 rows; symbols without a
+                // market price simply have no USD reference (never invented)
+                priceBySymbol = markets.data
+                    .mapNotNull { m -> m.priceUsd?.let { m.symbol.uppercase() to it } }
+                    .toMap()
             }
             else -> Unit
         }

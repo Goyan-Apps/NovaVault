@@ -14,5 +14,8 @@ interface UserPreferencesRepository {
     suspend fun setNetwork(id: String, customUrl: String?)
 
     suspend fun setIconAliasKey(key: String)
+
+    /** Sets the in-app branding name; null/blank restores the default. */
+    suspend fun setAppName(name: String?)
     suspend fun setActiveWalletId(walletId: Long?)
 }

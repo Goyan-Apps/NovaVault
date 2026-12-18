@@ -42,11 +42,15 @@ interface DemoDao {
     @Query("UPDATE demo_profiles SET isActive = 1 WHERE id = :profileId")
     suspend fun markActive(profileId: Long)
 
-    @Query("SELECT * FROM demo_assets WHERE profileId = :profileId ORDER BY symbol ASC")
+    /** Assets in the user's manual order; hidden (enabled = 0) rows still load. */
+    @Query("SELECT * FROM demo_assets WHERE profileId = :profileId ORDER BY sortOrder ASC, id ASC")
     fun assetsFor(profileId: Long): Flow<List<DemoAssetEntity>>
 
-    @Query("SELECT * FROM demo_assets WHERE profileId = :profileId ORDER BY symbol ASC")
+    @Query("SELECT * FROM demo_assets WHERE profileId = :profileId ORDER BY sortOrder ASC, id ASC")
     suspend fun assetsForOnce(profileId: Long): List<DemoAssetEntity>
+
+    @Query("UPDATE demo_assets SET enabled = :enabled WHERE id = :assetId")
+    suspend fun setAssetEnabled(assetId: Long, enabled: Boolean)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAsset(asset: DemoAssetEntity): Long
@@ -65,6 +69,15 @@ interface DemoDao {
         deleteAssetsFor(profileId)
         assets.forEach { insertAsset(it.copy(id = 0, profileId = profileId)) }
     }
+
+    /** Persists a manual reordering in one transaction. */
+    @Transaction
+    suspend fun updateAssetOrder(orderedIds: List<Long>) {
+        orderedIds.forEachIndexed { index, id -> updateAssetSortOrder(id, index) }
+    }
+
+    @Query("UPDATE demo_assets SET sortOrder = :sortOrder WHERE id = :assetId")
+    suspend fun updateAssetSortOrder(assetId: Long, sortOrder: Int)
 
     @Query("DELETE FROM demo_assets WHERE profileId = :profileId")
     suspend fun deleteAssetsFor(profileId: Long)

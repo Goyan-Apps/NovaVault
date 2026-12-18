@@ -3,7 +3,8 @@ package com.novavault.wallet.feature.iconstudio.logic
 /**
  * Launcher icon variants. Each non-default option maps to a distinct
  * activity-alias declared in the app manifest; switching enables that alias
- * and disables the rest. All artwork is original.
+ * and disables the rest. Artwork is original NovaVault art except Trust
+ * Shield, which uses the emblem supplied by the app owner.
  */
 data class IconOption(
     val key: String,
@@ -91,6 +92,15 @@ object IconAliasRegistry {
             previewBg = 0xFF101114,
             previewAccent = 0xFF34D399,
             previewFgResName = "ic_launcher_fg_onyx",
+        ),
+        IconOption(
+            key = "trust_shield",
+            label = "Trust Shield",
+            description = "Blue-green gradient shield emblem supplied by the app owner.",
+            componentName = ".LauncherTrust",
+            previewBg = 0xFFFFFFFF,
+            previewAccent = 0xFF0B62FF,
+            previewFgResName = "ic_launcher_fg_trust",
         ),
     )
 

@@ -26,7 +26,7 @@ import com.novavault.wallet.core.database.entity.WalletEntity
         TransactionCacheEntity::class,
         TokenCatalogEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class NovaVaultDatabase : RoomDatabase() {
@@ -59,6 +59,25 @@ abstract class NovaVaultDatabase : RoomDatabase() {
                         "`holdersCount` INTEGER, " +
                         "`updatedAt` INTEGER NOT NULL, " +
                         "`source` TEXT NOT NULL)",
+                )
+            }
+        }
+
+        /**
+         * v2 -> v3: demo assets gain user-controlled Home visibility and manual
+         * ordering. Additive only - every existing demo asset stays visible and
+         * keeps a deterministic order derived from its current symbol/id order.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE demo_assets ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE demo_assets ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "UPDATE demo_assets SET sortOrder = (" +
+                        "SELECT COUNT(*) FROM demo_assets a2 " +
+                        "WHERE a2.profileId = demo_assets.profileId " +
+                        "AND (a2.symbol < demo_assets.symbol " +
+                        "OR (a2.symbol = demo_assets.symbol AND a2.id <= demo_assets.id))) - 1",
                 )
             }
         }

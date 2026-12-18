@@ -22,7 +22,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): NovaVaultDatabase =
         Room.databaseBuilder(context, NovaVaultDatabase::class.java, "novavault.db")
-            .addMigrations(NovaVaultDatabase.MIGRATION_1_2)
+            .addMigrations(NovaVaultDatabase.MIGRATION_1_2, NovaVaultDatabase.MIGRATION_2_3)
             .build()
 
     @Provides

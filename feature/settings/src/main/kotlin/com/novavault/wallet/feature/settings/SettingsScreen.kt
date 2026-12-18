@@ -18,8 +18,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -38,10 +44,11 @@ import com.novavault.wallet.core.ui.components.ListDivider
 import com.novavault.wallet.core.ui.components.ScreenHeader
 import com.novavault.wallet.core.ui.components.SettingsRow
 import com.novavault.wallet.core.ui.components.WarningBanner
+import androidx.compose.foundation.layout.Arrangement
 
 @Composable
 fun SettingsScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenWallets: () -> Unit,
     onOpenPreferences: () -> Unit,
     onOpenNetwork: () -> Unit,
@@ -53,6 +60,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+    var showAppNameDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -107,6 +115,13 @@ fun SettingsScreen(
                 onClick = onOpenIconStudio,
             )
             SettingsRow(
+                label = stringResource(R.string.settings_app_name),
+                iconRes = UiR.drawable.ic_edit,
+                onClick = { showAppNameDialog = true },
+                subtitle = prefs.appName?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.settings_app_name_default),
+            )
+            SettingsRow(
                 label = stringResource(R.string.settings_about),
                 iconRes = UiR.drawable.ic_info,
                 onClick = onOpenAbout,
@@ -122,6 +137,44 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(32.dp))
         }
+    }
+
+    if (showAppNameDialog) {
+        var name by remember { mutableStateOf(prefs.appName.orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { showAppNameDialog = false },
+            title = { Text(stringResource(R.string.settings_app_name_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.settings_app_name_hint)) },
+                    )
+                    Text(
+                        stringResource(R.string.settings_app_name_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = {
+                        viewModel.setAppName(null)
+                        showAppNameDialog = false
+                    }) {
+                        Text(stringResource(R.string.settings_app_name_reset))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.setAppName(name)
+                    showAppNameDialog = false
+                }) { Text(stringResource(R.string.btn_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAppNameDialog = false }) { Text(stringResource(R.string.btn_cancel)) }
+            },
+        )
     }
 }
 

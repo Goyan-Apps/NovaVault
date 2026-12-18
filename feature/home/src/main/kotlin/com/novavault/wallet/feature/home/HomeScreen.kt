@@ -15,33 +15,37 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.novavault.wallet.core.common.model.DataSource
 import com.novavault.wallet.core.common.util.Format
 import com.novavault.wallet.core.ui.R as UiR
-import com.novavault.wallet.core.ui.components.ActionTile
 import com.novavault.wallet.core.ui.components.CircleIconButton
-import com.novavault.wallet.core.ui.components.DemoPortfolioCard
 import com.novavault.wallet.core.ui.components.EmptyState
 import com.novavault.wallet.core.ui.components.ErrorState
 import com.novavault.wallet.core.ui.components.NovaCard
 import com.novavault.wallet.core.ui.components.NovaLineChart
-import com.novavault.wallet.core.ui.components.SourceBadge
 import com.novavault.wallet.core.ui.components.SkeletonList
 import com.novavault.wallet.core.ui.components.StatusPill
 import com.novavault.wallet.core.ui.components.TokenAvatar
@@ -63,6 +67,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val nativeId = "tron-native"
+    var showBuyInfo by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -70,7 +75,7 @@ fun HomeScreen(
             .statusBarsPadding(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 120.dp),
     ) {
-        // ---------- header: wallet pill + history / scan buttons ----------
+        // ---------- header: NovaVault branding pill + history / scan ----------
         item {
             Row(
                 modifier = Modifier
@@ -79,7 +84,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 WalletPill(
-                    label = state.wallet?.name ?: stringResource(R.string.app_name_home),
+                    label = state.appName ?: stringResource(R.string.app_name_home),
                     iconRes = UiR.drawable.ic_wallet,
                     onClick = onOpenWallets,
                     modifier = Modifier.weight(1f, fill = false),
@@ -103,15 +108,11 @@ fun HomeScreen(
             item { MainnetBanner() }
         }
 
-        // ---------- big balance hero ----------
+        // ---------- combined portfolio hero ----------
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(18.dp))
-                BalanceHero(
-                    amountText = state.verifiedTotalText,
-                    usdText = state.verifiedUsdReferenceText,
-                    hidden = state.hidden,
-                )
+                BalanceHero(state)
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusPill(
@@ -122,13 +123,11 @@ fun HomeScreen(
                         },
                         isReachable = state.network.reachable == true,
                     )
-                    Spacer(Modifier.width(8.dp))
-                    SourceBadge(DataSource.VERIFIED)
                 }
             }
         }
 
-        // ---------- action tiles: Send / Receive / Swap / Assets ----------
+        // ---------- action tiles: Send / Receive / Swap / Buy ----------
         item {
             Row(
                 modifier = Modifier
@@ -156,15 +155,15 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
                 ActionTile(
-                    label = stringResource(R.string.home_assets),
+                    label = stringResource(R.string.home_buy),
                     iconRes = UiR.drawable.ic_plus,
-                    onClick = onOpenAssets,
+                    onClick = { showBuyInfo = true },
                     modifier = Modifier.weight(1f),
                 )
             }
         }
 
-        // ---------- tokens section ----------
+        // ---------- tokens section (verified + Balance Studio, one list) ----------
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -189,36 +188,81 @@ fun HomeScreen(
         }
 
         when {
-            state.loading && state.verifiedBalances.isEmpty() -> item { SkeletonList(rows = 4) }
-            state.verifiedBalances.isEmpty() && state.balancesError != null -> item {
+            state.loading && state.tokenRows.isEmpty() -> item { SkeletonList(rows = 4) }
+            state.tokenRows.isEmpty() && state.balancesError != null -> item {
                 ErrorState(
                     message = state.balancesError ?: "Network data unavailable right now.",
                     onRetry = { viewModel.refresh() },
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            state.verifiedBalances.isEmpty() -> item {
+            state.tokenRows.isEmpty() -> item {
                 EmptyState(
                     iconRes = UiR.drawable.ic_wallet,
                     title = stringResource(R.string.home_no_assets_title),
                     message = stringResource(R.string.home_no_assets_body),
                 )
             }
-            else -> items(state.verifiedBalances.size) { i ->
-                val balance = state.verifiedBalances[i]
-                TokenRow(
-                    symbol = balance.asset.symbol,
-                    name = balance.asset.name,
-                    glyph = balance.asset.glyph,
-                    logoUrl = null,
-                    amountText = if (balance.decimalsKnown) Format.amount(balance.normalizedAmount) else balance.rawAmount,
-                    subText = if (balance.decimalsKnown) {
-                        balance.asset.contractAddress?.let { Format.shortAddress(it, 4, 6) } ?: "Native asset"
-                    } else "Contract: " + Format.shortAddress(balance.asset.contractAddress ?: "", 4, 6),
-                    source = DataSource.VERIFIED,
-                    onClick = { onOpenAsset(balance.asset.id) },
+            else -> {
+                items(state.tokenRows.size, key = { state.tokenRows[it].key }) { i ->
+                    TokenRow(
+                        row = state.tokenRows[i],
+                        onClick = {
+                            val row = state.tokenRows[i]
+                            if (row.assetId != null) onOpenAsset(row.assetId) else onOpenBalanceStudio()
+                        },
+                    )
+                }
+            }
+        }
+
+        // Balance Studio entry point: a compact row, never a large portfolio card.
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenBalanceStudio)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(UiR.drawable.ic_edit),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    stringResource(R.string.home_manage_studio),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    painterResource(UiR.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
                 )
             }
+        }
+
+        // ---------- accessible indicator legend (not color-only) ----------
+        item {
+            Text(
+                stringResource(R.string.home_indicators_legend),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         }
 
         // ---------- reference chart ----------
@@ -227,74 +271,6 @@ fun HomeScreen(
                 is ChartUiState.Loading -> {}
                 is ChartUiState.Data -> ChartCard(state.chart)
                 is ChartUiState.Unavailable -> {}
-            }
-        }
-
-        // ---------- demo portfolio (simulated) ----------
-        item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenBalanceStudio)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    stringResource(R.string.home_demo_section),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.width(4.dp))
-                Icon(
-                    painterResource(UiR.drawable.ic_chevron_right),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    stringResource(R.string.home_open_studio),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                )
-            }
-        }
-        if (state.demoAssets.isEmpty()) {
-            item {
-                EmptyState(
-                    iconRes = UiR.drawable.ic_edit,
-                    title = stringResource(R.string.home_demo_empty_title),
-                    message = stringResource(R.string.home_demo_empty_body),
-                    actionLabel = stringResource(R.string.home_open_studio),
-                    onAction = onOpenBalanceStudio,
-                )
-            }
-        } else {
-            item {
-                DemoPortfolioCard(
-                    title = stringResource(R.string.home_demo_portfolio_title),
-                    amountText = state.demoTotalUsdText ?: "$0.00",
-                    subText = stringResource(R.string.home_demo_portfolio_sub),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            items(state.demoAssets.size) { i ->
-                val asset = state.demoAssets[i]
-                TokenRow(
-                    symbol = asset.symbol,
-                    name = asset.name,
-                    glyph = asset.glyph,
-                    logoUrl = asset.logoUrl,
-                    amountText = Format.amount(asset.amount),
-                    subText = if (asset.isRealToken) {
-                        stringResource(R.string.home_demo_real_token_sub)
-                    } else {
-                        stringResource(R.string.home_demo_asset_sub)
-                    },
-                    source = DataSource.SIMULATED,
-                    onClick = onOpenBalanceStudio,
-                )
             }
         }
 
@@ -346,6 +322,19 @@ fun HomeScreen(
             )
         }
     }
+
+    if (showBuyInfo) {
+        AlertDialog(
+            onDismissRequest = { showBuyInfo = false },
+            title = { Text(stringResource(R.string.home_buy_dialog_title)) },
+            text = { Text(stringResource(R.string.home_buy_dialog_body)) },
+            confirmButton = {
+                TextButton(onClick = { showBuyInfo = false }) {
+                    Text(stringResource(R.string.home_buy_dialog_ok))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -358,30 +347,55 @@ private fun MainnetBanner() {
     )
 }
 
+/** Combined headline: verified reference value + Balance Studio portfolio value. */
 @Composable
-private fun BalanceHero(
-    amountText: String?,
-    usdText: String?,
-    hidden: Boolean,
-) {
+private fun BalanceHero(state: HomeUiState) {
+    val amountText = when {
+        state.hidden -> "\u2022\u2022\u2022\u2022\u2022\u2022"
+        state.combinedUsdText != null -> state.combinedUsdText
+        state.verifiedUsdReferenceText != null -> state.verifiedUsdReferenceText
+        state.verifiedTotalText != null -> state.verifiedTotalText
+        else -> "$0.00"
+    }
+    val showOrangeDot = !state.hidden && state.hasSimulatedContribution
+
     Column {
-        Text(
-            text = when {
-                hidden -> "\u2022\u2022\u2022\u2022\u2022\u2022"
-                usdText != null -> usdText
-                amountText != null -> amountText
-                else -> "$0.00"
-            },
-            style = MaterialTheme.typography.displayLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val amountDescription = if (showOrangeDot && state.simulatedUsdText != null) {
+                stringResource(R.string.home_hero_amount_sim_desc, amountText)
+            } else {
+                stringResource(R.string.home_hero_amount_desc, amountText)
+            }
+            Text(
+                text = amountText,
+                style = MaterialTheme.typography.displayLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { contentDescription = amountDescription },
+            )
+            // 9dp orange marker: the total includes simulated Balance Studio values.
+            if (showOrangeDot) {
+                Spacer(Modifier.width(8.dp))
+                val dotDescription = stringResource(R.string.home_dot_simulated)
+                Box(
+                    modifier = Modifier
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(NovaColors.SimulatedOrange)
+                        .semantics { contentDescription = dotDescription },
+                )
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             text = when {
-                hidden -> stringResource(R.string.home_balances_hidden)
-                usdText != null -> stringResource(R.string.home_hero_trx_sub, amountText ?: "0")
-                amountText != null -> stringResource(R.string.home_usd_reference, usdText ?: "")
+                state.hidden -> stringResource(R.string.home_balances_hidden)
+                state.hasSimulatedContribution && state.simulatedUsdText != null ->
+                    stringResource(R.string.home_combined_sim_sub, state.simulatedUsdText)
+                state.verifiedUsdReferenceText != null ->
+                    stringResource(R.string.home_hero_trx_sub, state.verifiedTotalText ?: "0")
+                state.verifiedTotalText != null ->
+                    stringResource(R.string.home_usd_reference, state.verifiedUsdReferenceText ?: "")
                 else -> stringResource(R.string.home_usd_reference, "$0.00")
             },
             style = MaterialTheme.typography.bodyMedium,
@@ -410,17 +424,35 @@ private fun ChartCard(state: ChartUiState) {
     }
 }
 
-/** Trust-style token list row: avatar, name + sub text, right-aligned value + badge. */
+/** Small colored provenance dot; the meaning is exposed to screen readers. */
+@Composable
+private fun IndicatorDot(indicator: TokenIndicator, size: androidx.compose.ui.unit.Dp = 8.dp) {
+    val color = when (indicator) {
+        TokenIndicator.VERIFIED -> NovaColors.TrustGreen
+        TokenIndicator.SIMULATED -> NovaColors.SimulatedOrange
+        TokenIndicator.UNAVAILABLE -> NovaColors.TrustRed
+    }
+    val description = stringResource(
+        when (indicator) {
+            TokenIndicator.VERIFIED -> R.string.home_dot_verified
+            TokenIndicator.SIMULATED -> R.string.home_dot_simulated
+            TokenIndicator.UNAVAILABLE -> R.string.home_dot_unavailable
+        },
+    )
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(color)
+            .semantics { contentDescription = description },
+    )
+}
+
+/** Trust-style token list row: avatar, name + quantity, right-aligned value + dot. */
 @Composable
 internal fun TokenRow(
-    symbol: String,
-    name: String,
-    glyph: String,
-    amountText: String,
-    subText: String,
-    source: DataSource,
+    row: HomeTokenRow,
     onClick: () -> Unit,
-    logoUrl: String? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -429,34 +461,57 @@ internal fun TokenRow(
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        TokenAvatar(symbol = symbol, glyph = glyph, size = 40.dp, imageUrl = logoUrl)
+        TokenAvatar(symbol = row.symbol, glyph = row.glyph, size = 40.dp, imageUrl = row.logoUrl)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = name,
+                text = row.name,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = amountText,
+                text = row.quantityText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = subText,
+                text = row.valueText ?: stringResource(R.string.home_price_na),
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                color = if (row.valueText == null) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
             )
-            SourceBadge(source)
+            Spacer(Modifier.height(4.dp))
+            IndicatorDot(row.indicator)
         }
     }
+}
+
+@Composable
+private fun ActionTile(
+    label: String,
+    iconRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+) {
+    com.novavault.wallet.core.ui.components.ActionTile(
+        label = label,
+        iconRes = iconRes,
+        onClick = onClick,
+        highlighted = highlighted,
+        modifier = modifier,
+    )
 }
 
 @Composable

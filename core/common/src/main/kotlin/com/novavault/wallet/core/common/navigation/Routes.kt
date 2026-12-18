@@ -36,15 +36,11 @@ object Routes {
     const val BALANCE_STUDIO = "main/balance-studio"
     const val ICON_STUDIO = "main/icon-studio"
 
-    /**
-     * The five top-level destinations of the app. The floating bottom bar shows
-     * the first three as pill icons; ACTIVITY and SETTINGS are opened from the
-     * home header (clock / gear) like the reference design.
-     */
+    /** The five top-level destinations of the app, all shown in the bottom bar. */
     val topLevel: List<String> = listOf(HOME, DISCOVER, SWAP, ACTIVITY, SETTINGS)
 
-    /** Routes that show the floating pill bottom bar. */
-    val bottomBarRoutes: List<String> = listOf(HOME, DISCOVER, SWAP)
+    /** Routes that show the bottom navigation bar (all top-level tabs). */
+    val bottomBarRoutes: List<String> = topLevel
 
     fun assetDetail(assetId: String): String = "main/assets/detail/$assetId"
     fun receive(assetId: String): String = "main/receive/$assetId"

@@ -2,11 +2,26 @@
 
 **A premium Android cryptocurrency wallet demo — now with read-only TRON Mainnet support.** Original brand, original artwork, honest data labels. NovaVault can VIEW live mainnet data but can never move real assets, never transmits secrets off device, and never shows a number without telling you where it came from.
 
-> **Status:** v2.1.0 — complete, buildable, testable. **163 unit tests passing (0 failures, 0 skipped)** across 13 modules, including Robolectric-backed Compose UI tests.
+> **Status:** v2.2.0 — complete, buildable, testable. **174 unit tests passing (0 failures, 0 skipped)** across 13 modules, including Robolectric-backed Compose UI tests.
 >
 > **This is not a real-money wallet.** Balances and history from TRON Mainnet are shown strictly READ-ONLY. Testnet coins have no value. Everything labelled `DEMO` is simulated locally in Balance Studio.
 
 ---
+
+## What's new in 2.2 (Home dashboard + Balance Studio integration)
+
+The Home dashboard is now the single view over your money: verified network data and your manually configured Balance Studio portfolio are combined into one headline figure and one token list.
+
+1. **Combined portfolio balance.** The big figure at the top equals the verified reference value plus the value of the assets you configured in Balance Studio. Nothing is added automatically: an empty Balance Studio contributes nothing, quantities come only from your own entries, and no example values exist anywhere in the code.
+2. **Orange simulated-values marker.** Whenever the combined total includes Balance Studio value, a small (9dp) orange dot sits beside the amount - in light and dark themes. Screen readers announce it, the breakdown line under the figure spells out the simulated portion ("Includes $X.XX simulated (Balance Studio)"), and the Assets screen explains all indicators in plain words. No large DEMO badges hang beside the balance any more.
+3. **One unified token list.** Balance Studio assets now appear inside the main Tokens section (the separate large simulated-portfolio card is gone). Every row shows logo, name, quantity on the left and the estimated value plus a small status dot on the right: green = verified on-chain data, orange = simulated Balance Studio value, red = value unavailable right now (a missing price is never invented). A legend under the list repeats this in text, and the compact "Manage simulated portfolio" row is the way into Balance Studio.
+4. **Per-asset visibility and ordering.** Each Balance Studio asset has an independent visibility toggle (eye icon) and up/down ordering controls in Balance Studio. Toggling or reordering one asset never touches another; hidden assets leave both the Home list and the total, and everything persists across restarts through the Room v3 migration (existing demo data survives).
+5. **Home sync fixes.** Home observes the same Balance Studio repository the studio edits - no second portfolio database. Saving in Balance Studio updates the Home figure immediately; removed assets disappear from the list and the total; unavailable prices render as "Price N/A" instead of a made-up number.
+6. **Five-item bottom navigation.** Home, Discover, Swap, Activity and Settings are now top-level tabs inside one rounded container, each with icon and label, an animated selected indicator and correct gesture/three-button navigation insets.
+7. **Action tiles.** Send / Receive / Swap / Buy like the reference design - Swap keeps its bright blue style, and Buy opens an honest "not available" dialog instead of pretending to work.
+8. **App name option.** Settings > App name lets you rename the in-app branding to anything; saving an empty value restores NovaVault. (The Android launcher label stays NovaVault - Android cannot rename an installed app at runtime.)
+9. **Trust Shield icon option.** App Icon Studio gained a new launcher variant built from the emblem supplied by the app owner: solid indigo left half, green-to-blue gradient right half, white background, full adaptive + monochrome support.
+10. **Tests.** New pure-logic tests cover the combined portfolio arithmetic (verified + simulated, hidden-asset exclusion, unpriced entries, manual ordering) and Room persistence of visibility/order; the bottom navigation tests cover all five destinations.
 
 ## What's new in 2.1 (Trust-style UI)
 

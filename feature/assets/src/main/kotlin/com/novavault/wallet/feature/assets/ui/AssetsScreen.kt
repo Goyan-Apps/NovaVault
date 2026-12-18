@@ -78,6 +78,14 @@ fun AssetsScreen(
                 }
                 item {
                     Text(
+                        stringResource(R.string.assets_indicators_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    )
+                }
+                item {
+                    Text(
                         stringResource(R.string.assets_footer),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

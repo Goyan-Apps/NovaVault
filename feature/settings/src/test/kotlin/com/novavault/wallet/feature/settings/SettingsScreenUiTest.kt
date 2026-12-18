@@ -54,6 +54,7 @@ class SettingsScreenUiTest {
         override suspend fun setHideBalances(hidden: Boolean) { state.value = state.value.copy(hideBalances = hidden) }
         override suspend fun setNetwork(id: String, customUrl: String?) { state.value = state.value.copy(networkId = id, customEndpointUrl = customUrl) }
         override suspend fun setIconAliasKey(key: String) { state.value = state.value.copy(iconAliasKey = key) }
+        override suspend fun setAppName(name: String?) = Unit
         override suspend fun setActiveWalletId(walletId: Long?) { state.value = state.value.copy(activeWalletId = walletId) }
     }
 

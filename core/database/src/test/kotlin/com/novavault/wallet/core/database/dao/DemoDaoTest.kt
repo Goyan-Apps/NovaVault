@@ -107,4 +107,42 @@ class DemoDaoTest {
     fun deletingMissingProfileReturnsNull() = runTest {
         assertNull(dao.profileById(1234L))
     }
+
+    @Test
+    fun visibilityToggleIsIndependentAndPersists() = runTest {
+        val pid = dao.insertProfile(DemoProfileEntity(name = "P", createdAt = 1))
+        val a = dao.insertAsset(asset(pid, "USDT", "10"))
+        val b = dao.insertAsset(asset(pid, "JST", "20"))
+
+        dao.setAssetEnabled(a, false)
+
+        val assets = dao.assetsForOnce(pid)
+        assertEquals(false, assets.first { it.symbol == "USDT" }.enabled)
+        // toggling one asset never touches another
+        assertEquals(true, assets.first { it.symbol == "JST" }.enabled)
+    }
+
+    @Test
+    fun manualReorderPersists() = runTest {
+        val pid = dao.insertProfile(DemoProfileEntity(name = "P", createdAt = 1))
+        val ids = listOf(
+            dao.insertAsset(asset(pid, "AAA", "1")),
+            dao.insertAsset(asset(pid, "BBB", "2")),
+            dao.insertAsset(asset(pid, "CCC", "3")),
+        )
+        // user moves AAA to the end: BBB, CCC, AAA
+        dao.updateAssetOrder(listOf(ids[1], ids[2], ids[0]))
+        assertEquals(listOf("BBB", "CCC", "AAA"), dao.assetsForOnce(pid).map { it.symbol })
+    }
+
+    @Test
+    fun newAssetsDefaultToVisibleInStoredOrder() = runTest {
+        val pid = dao.insertProfile(DemoProfileEntity(name = "P", createdAt = 1))
+        dao.insertAsset(asset(pid, "ZZZ", "1"))
+        dao.insertAsset(asset(pid, "MMM", "2"))
+        val assets = dao.assetsForOnce(pid)
+        assertTrue(assets.all { it.enabled })
+        // equal manual order falls back to insertion order (id ASC)
+        assertEquals(listOf("ZZZ", "MMM"), assets.map { it.symbol })
+    }
 }

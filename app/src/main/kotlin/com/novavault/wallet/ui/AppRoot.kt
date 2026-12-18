@@ -6,8 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,6 +36,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -70,18 +75,16 @@ data class BottomDestination(
 )
 
 /**
- * The floating pill shows three icon destinations (home / markets / swap);
- * Activity and Settings open from the home header, Assets opens from the
- * circular search button - matching the reference design.
+ * The five top-level destinations of the app, each with icon + label inside
+ * one rounded navigation container.
  */
-val BOTTOM_PILL_DESTINATIONS: List<BottomDestination> = listOf(
-    BottomDestination(Routes.HOME, com.novavault.wallet.feature.home.R.string.app_name_home, com.novavault.wallet.core.ui.R.drawable.ic_home),
-    BottomDestination(Routes.DISCOVER, com.novavault.wallet.feature.markets.R.string.discover_title, com.novavault.wallet.core.ui.R.drawable.ic_trending_up),
+val BOTTOM_DESTINATIONS: List<BottomDestination> = listOf(
+    BottomDestination(Routes.HOME, com.novavault.wallet.feature.home.R.string.home_tab, com.novavault.wallet.core.ui.R.drawable.ic_home),
+    BottomDestination(Routes.DISCOVER, com.novavault.wallet.feature.markets.R.string.discover_tab, com.novavault.wallet.core.ui.R.drawable.ic_trending_up),
     BottomDestination(Routes.SWAP, com.novavault.wallet.feature.markets.R.string.swap_title, com.novavault.wallet.core.ui.R.drawable.ic_swap),
+    BottomDestination(Routes.ACTIVITY, com.novavault.wallet.feature.activity.R.string.activity_title, com.novavault.wallet.core.ui.R.drawable.ic_clock),
+    BottomDestination(Routes.SETTINGS, com.novavault.wallet.feature.settings.R.string.settings_title, com.novavault.wallet.core.ui.R.drawable.ic_gear),
 )
-
-/** Route opened by the circular search button on the right of the pill. */
-val BOTTOM_SEARCH_ROUTE: String = Routes.ASSETS_LIST
 
 @Composable
 fun AppRoot(hasWallets: Boolean) {
@@ -153,9 +156,6 @@ private fun MainNavHost() {
                             restoreState = true
                         }
                     },
-                    onSearch = {
-                        navController.navigate(BOTTOM_SEARCH_ROUTE) { launchSingleTop = true }
-                    },
                 )
             }
         },
@@ -192,17 +192,17 @@ private fun MainNavHost() {
             }
             composable(Routes.SWAP) { SwapScreen() }
 
-            // ---------- activity ----------
+            // ---------- activity (top-level tab) ----------
             composable(Routes.ACTIVITY) {
                 ActivityScreen(
-                    onBack = { navController.popBackStack() },
+                    onBack = null,
                 )
             }
 
-            // ---------- settings ----------
+            // ---------- settings (top-level tab) ----------
             composable(Routes.SETTINGS) {
                 SettingsScreen(
-                    onBack = { navController.popBackStack() },
+                    onBack = null,
                     onOpenWallets = { navController.navigate(Routes.WALLET_MANAGEMENT) },
                     onOpenPreferences = { navController.navigate(Routes.PREFERENCES) },
                     onOpenNetwork = { navController.navigate(Routes.NETWORK_SETTINGS) },
@@ -295,108 +295,95 @@ private fun currentRoute(navController: NavHostController): String? {
 }
 
 /**
- * Trust-style floating bottom navigation: a rounded pill holding three icon
- * destinations (selected one gets a gray indicator pill) plus a separate
- * circular search button on the right. One navigationBarsPadding is applied
- * here only; icons are a uniform 24dp so nothing overlaps.
+ * Rounded bottom navigation with five destinations, each a uniform-width item
+ * holding a 22dp icon plus a label. The selected item gets a soft indicator
+ * pill behind its icon and the primary tint; every item is weighted equally so
+ * nothing overlaps or clips at any screen width. One navigationBarsPadding is
+ * applied here only, so gesture and three-button navigation both keep the bar
+ * clear of the system area with no double padding.
  */
 @Composable
 internal fun NovaBottomBar(
     currentRoute: String?,
     onSelect: (String) -> Unit,
-    onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
     val itemShape = RoundedCornerShape(999.dp)
-    val barShape = RoundedCornerShape(999.dp)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 10.dp),
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 10.dp)
+            .height(66.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // ---- pill with the three destinations ----
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .height(64.dp)
-                .clip(barShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BOTTOM_PILL_DESTINATIONS.forEach { destination ->
-                val selected = destination.route == currentRoute
-                val iconScale by animateFloatAsState(
-                    targetValue = if (selected) 1.0f else 0.96f,
-                    label = "iconScale",
-                )
+        BOTTOM_DESTINATIONS.forEach { destination ->
+            val selected = destination.route == currentRoute
+            val tint = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(itemShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelect(destination.route)
+                    },
+            ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(itemShape)
-                        .background(
-                            if (selected) {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
-                            } else {
-                                androidx.compose.ui.graphics.Color.Transparent
-                            },
-                        )
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(destination.route)
-                        },
+                        .height(30.dp)
+                        .width(if (selected) 44.dp else 40.dp),
                 ) {
+                    if (selected) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(itemShape)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        )
+                    }
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.0f else 0.96f,
+                        label = "iconScale",
+                    )
                     Icon(
                         painterResource(destination.iconRes),
                         contentDescription = stringResource(destination.labelRes),
-                        tint = if (selected) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        tint = tint,
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(22.dp)
                             .graphicsLayer {
                                 scaleX = iconScale
                                 scaleY = iconScale
                             },
                     )
                 }
+                Text(
+                    text = stringResource(destination.labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
-        }
-
-        Spacer(Modifier.width(10.dp))
-
-        // ---- circular search button ----
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSearch()
-                },
-        ) {
-            Icon(
-                painterResource(com.novavault.wallet.core.ui.R.drawable.ic_search),
-                contentDescription = stringResource(com.novavault.wallet.feature.markets.R.string.discover_search),
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(24.dp),
-            )
         }
     }
 }

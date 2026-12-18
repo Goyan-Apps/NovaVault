@@ -12,6 +12,11 @@
     <string name="studio_price_reference_hint">Prefilled from a live reference price - edit to use your own demo price</string>
     <string name="studio_add_asset">Add demo asset</string>
     <string name="studio_remove">Remove</string>
+    <string name="studio_show_on_home">Show on Home</string>
+    <string name="studio_hide_from_home">Hide from Home</string>
+    <string name="studio_move_up">Move up</string>
+    <string name="studio_move_down">Move down</string>
+    <string name="studio_visibility_hint">The eye toggles whether an asset appears in the Home token list and counts toward the Home total; arrows reorder it.</string>
     <string name="studio_pick_asset">Add a real TRON token</string>
     <string name="studio_catalog_note">Real TRON Mainnet token identities from a public directory. The quantities and prices you enter are simulated demo values and are never shown as blockchain balances.</string>
     <string name="studio_apply">Apply</string>

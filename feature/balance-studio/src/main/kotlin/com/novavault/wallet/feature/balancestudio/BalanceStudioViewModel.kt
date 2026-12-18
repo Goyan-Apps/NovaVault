@@ -41,6 +41,10 @@ data class StagedAsset(
     val priceText: String,
     val priceIsReference: Boolean,
     val logoUrl: String?,
+    /** Independent Home-list visibility; persisted immediately for saved rows. */
+    val enabled: Boolean = true,
+    /** Manual order used when (re)applying the portfolio. */
+    val sortOrder: Int = 0,
 ) {
     val amount: BigDecimal? get() = BalanceCalculator.parseAmount(amountText)
     val price: BigDecimal? get() = BalanceCalculator.parseAmount(priceText)
@@ -120,6 +124,8 @@ class BalanceStudioViewModel @Inject constructor(
                     priceText = it.priceOverride?.stripTrailingZeros()?.toPlainString() ?: "",
                     priceIsReference = it.priceIsReference,
                     logoUrl = it.logoUrl,
+                    enabled = it.enabled,
+                    sortOrder = it.sortOrder,
                 )
             }
             val persistedTotal = BalanceCalculator.total(assets.map { it.amount to it.priceOverride })
@@ -240,6 +246,8 @@ class BalanceStudioViewModel @Inject constructor(
                     decimals = it.decimals,
                     priceIsReference = it.priceIsReference,
                     logoUrl = it.logoUrl,
+                    enabled = it.enabled,
+                    sortOrder = it.sortOrder,
                 )
             }
             demoRepository.replaceAssets(profileId, displays)
@@ -257,6 +265,49 @@ class BalanceStudioViewModel @Inject constructor(
 
     fun discard() {
         reload()
+    }
+
+    /**
+     * Toggles one asset's Home visibility. Saved rows persist immediately so
+     * the Home dashboard updates without an Apply; rows only staged so far
+     * keep the flag in memory until Apply. Independent per asset - toggling
+     * one never touches another.
+     */
+    fun setAssetEnabled(tokenId: String, enabled: Boolean) {
+        val row = _state.value.staged.firstOrNull { it.tokenId == tokenId } ?: return
+        _state.update { current ->
+            current.copy(staged = current.staged.map { if (it.tokenId == tokenId) it.copy(enabled = enabled) else it })
+        }
+        if (row.dbId != 0L) {
+            viewModelScope.launch(ioDispatcher) {
+                demoRepository.setAssetEnabled(row.dbId, enabled)
+            }
+        } else {
+            _state.update { it.copy(dirty = true) }
+        }
+    }
+
+    /**
+     * Moves one asset within the manual order. The new relative order of the
+     * already-saved rows persists immediately; the whole order is normalized
+     * again on Apply.
+     */
+    fun moveAsset(tokenId: String, up: Boolean) {
+        val current = _state.value
+        val index = current.staged.indexOfFirst { it.tokenId == tokenId }
+        if (index == -1) return
+        val target = if (up) index - 1 else index + 1
+        if (target !in current.staged.indices) return
+        val reordered = current.staged.toMutableList().apply {
+            add(target, removeAt(index))
+        }
+        _state.update { it.copy(staged = reordered, dirty = true) }
+        val persistedIds = reordered.filter { it.dbId != 0L }.map { it.dbId }
+        if (persistedIds.isNotEmpty()) {
+            viewModelScope.launch(ioDispatcher) {
+                demoRepository.reorderAssets(persistedIds)
+            }
+        }
     }
 
     // ------------------------------------------------------------------

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- User-supplied shield emblem: solid indigo left half, vertical
+     green-to-blue gradient right half. Colors sampled from the original
+     artwork provided in the project upload. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:scaleX="0.62"
+        android:scaleY="0.62"
+        android:pivotX="256"
+        android:pivotY="256">
+        <!-- full shield, gradient fill (right half stays visible as-is) -->
+        <path android:pathData="M256,14 L40,78 L40,268 C40,368 118,438 198,484 C220,497 238,501 256,501 C274,501 292,497 314,484 C394,438 472,368 472,268 L472,78 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="256"
+                    android:endY="501"
+                    android:startX="256"
+                    android:startY="76"
+                    android:type="linear">
+                    <item
+                        android:color="#FF3FF39E"
+                        android:offset="0.0" />
+                    <item
+                        android:color="#FF17B7DC"
+                        android:offset="0.30" />
+                    <item
+                        android:color="#FF0072FF"
+                        android:offset="0.55" />
+                    <item
+                        android:color="#FF012BFF"
+                        android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- left half overlay, solid indigo -->
+        <path
+            android:fillColor="#FF0500FF"
+            android:pathData="M256,14 L40,78 L40,268 C40,368 118,438 198,484 C220,497 238,501 256,501 Z" />
+    </group>
+</vector>

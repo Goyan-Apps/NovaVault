@@ -76,6 +76,10 @@ data class DemoAssetEntity(
     val decimals: Int = 6,
     val priceIsReference: Boolean = false,
     val logoUrl: String? = null,
+    /** User-controlled visibility on the Home token list (independent per asset). */
+    val enabled: Boolean = true,
+    /** Manual ordering inside the token list; smaller values sort first. */
+    val sortOrder: Int = 0,
 )
 
 /**

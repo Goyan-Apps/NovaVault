@@ -4,6 +4,7 @@
     <string name="assets_none_title">Nothing found</string>
     <string name="assets_none_body">No verified or demo assets match your search.</string>
     <string name="assets_footer">Verified rows come live from the active TRON network. Demo rows are simulated locally in Balance Studio and always labelled Demo.</string>
+    <string name="assets_indicators_note">The Home total combines verified network data with your Balance Studio portfolio. Green dot: verified on-chain balance. Orange dot: simulated Balance Studio value included in the Home total. Red dot: value unavailable right now - no price is ever invented.</string>
     <string name="btn_back">Back</string>
 
     <string name="asset_detail_title">Asset</string>

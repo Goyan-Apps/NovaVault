@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name_home">NovaVault</string>
+    <string name="home_tab">Home</string>
     <string name="home_verified_balance">Verified balance</string>
     <string name="home_usd_reference">Reference value: %1$s (mainnet market price - testnet TRX has no value)</string>
     <string name="home_receive">Receive</string>
     <string name="home_send">Send</string>
     <string name="home_assets">Assets</string>
+    <string name="home_buy">Buy</string>
+    <string name="home_buy_dialog_title">Buy is not available</string>
+    <string name="home_buy_dialog_body">NovaVault is a demo wallet: nothing here can move real funds, so buying assets with real money is not supported. Your portfolio value comes from verified network data plus the simulated assets you configure in Balance Studio.</string>
+    <string name="home_buy_dialog_ok">Got it</string>
+    <string name="home_price_na">Price N/A</string>
+    <string name="home_dot_verified">Verified blockchain data</string>
+    <string name="home_dot_simulated">Simulated Balance Studio value included in the total</string>
+    <string name="home_dot_unavailable">Value unavailable - no price data, nothing invented</string>
+    <string name="home_combined_sim_sub">Includes %1$s simulated (Balance Studio)</string>
+    <string name="home_indicators_legend">Green dot: verified on-chain data. Orange dot: simulated Balance Studio value. Red dot: value unavailable right now.</string>
+    <string name="home_manage_studio">Manage simulated portfolio</string>
+    <string name="home_hero_amount_sim_desc">Combined portfolio value %1$s, includes simulated Balance Studio values</string>
+    <string name="home_hero_amount_desc">Portfolio value %1$s</string>
     <string name="home_tokens">Tokens</string>
     <string name="home_swap">Swap</string>
     <string name="home_balances_hidden">Balances are hidden</string>
