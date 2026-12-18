@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.novavault.wallet.core.database.NovaVaultDatabase
 import com.novavault.wallet.core.database.dao.DemoDao
+import com.novavault.wallet.core.database.dao.TokenCatalogDao
 import com.novavault.wallet.core.database.dao.TxCacheDao
 import com.novavault.wallet.core.database.dao.WalletDao
 import dagger.Module
@@ -21,7 +22,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): NovaVaultDatabase =
         Room.databaseBuilder(context, NovaVaultDatabase::class.java, "novavault.db")
-            .fallbackToDestructiveMigration()
+            .addMigrations(NovaVaultDatabase.MIGRATION_1_2)
             .build()
 
     @Provides
@@ -32,4 +33,8 @@ object DatabaseModule {
 
     @Provides
     fun provideTxCacheDao(db: NovaVaultDatabase): TxCacheDao = db.txCacheDao()
+
+    @Provides
+    fun provideTokenCatalogDao(db: NovaVaultDatabase): TokenCatalogDao = db.tokenCatalogDao()
 }
+

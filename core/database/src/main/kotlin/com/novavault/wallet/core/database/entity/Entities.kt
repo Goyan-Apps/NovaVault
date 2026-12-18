@@ -43,7 +43,7 @@ data class SeedVaultEntity(
     val createdAt: Long,
 )
 
-/** Balance Studio profile. */
+/** Balance Studio profile. Simulated data only. */
 @Entity(tableName = "demo_profiles")
 data class DemoProfileEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -52,7 +52,13 @@ data class DemoProfileEntity(
     val isActive: Boolean = false,
 )
 
-/** Simulated asset inside a demo profile. Fictional on purpose. */
+/**
+ * Simulated asset inside a demo profile.
+ *
+ * `contractAddress != null` marks a REAL TRON token identity taken from the
+ * verified catalog; the quantity and price remain simulated either way.
+ * Legacy fictional demo entries keep a null contract address.
+ */
 @Entity(
     tableName = "demo_assets",
     indices = [Index("profileId")],
@@ -67,13 +73,43 @@ data class DemoAssetEntity(
     val priceOverrideText: String?,
     val glyph: String,
     val contractAddress: String?,
+    val decimals: Int = 6,
+    val priceIsReference: Boolean = false,
+    val logoUrl: String? = null,
 )
 
-/** Local cache of transaction fetches, so lists render instantly and honestly labelled. */
-@Entity(tableName = "transaction_cache")
+/**
+ * Local cache of transaction fetches, keyed by network AND address so data can
+ * never leak across networks. Rows are labelled cache-only and revalidated
+ * against the live endpoint on refresh.
+ */
+@Entity(
+    tableName = "transaction_cache",
+    indices = [Index(value = ["networkId", "address"], unique = true)],
+)
 data class TransactionCacheEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val networkId: String,
     val address: String,
     val payloadJson: String,
     val fetchedAt: Long,
+)
+
+/**
+ * One entry of the TRON Mainnet token catalog. Seed rows ship with the app and
+ * were verified against live provider data; dynamic rows are fetched from the
+ * Tronscan directory and marked [verified] = false until they match the seed.
+ */
+@Entity(tableName = "token_catalog")
+data class TokenCatalogEntity(
+    @PrimaryKey val contract: String,
+    val symbol: String,
+    val name: String,
+    val decimals: Int,
+    val logoUrl: String?,
+    val verified: Boolean,
+    val stablecoin: Boolean,
+    val holdersCount: Long?,
+    val updatedAt: Long,
+    val source: String,
 )

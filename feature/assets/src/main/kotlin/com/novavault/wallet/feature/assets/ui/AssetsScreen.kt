@@ -94,7 +94,7 @@ private fun AssetRowItem(row: AssetRowUi, onClick: () -> Unit) {
         contentPadding = 14.dp,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TokenAvatar(symbol = row.symbol, glyph = row.glyph, size = 40.dp)
+            TokenAvatar(symbol = row.symbol, glyph = row.glyph, size = 40.dp, imageUrl = row.logoUrl)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(row.symbol, style = MaterialTheme.typography.titleMedium)

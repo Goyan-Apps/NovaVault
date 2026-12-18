@@ -91,6 +91,9 @@ class DemoRepository @Inject constructor(
                     priceOverrideText = it.priceOverride?.stripTrailingZeros()?.toPlainString(),
                     glyph = it.glyph,
                     contractAddress = it.contractAddress,
+                    decimals = it.decimals,
+                    priceIsReference = it.priceIsReference,
+                    logoUrl = it.logoUrl,
                 )
             },
         )
@@ -108,5 +111,8 @@ class DemoRepository @Inject constructor(
         glyph = glyph,
         chainId = chainId,
         contractAddress = contractAddress,
+        decimals = decimals,
+        priceIsReference = priceIsReference,
+        logoUrl = logoUrl,
     )
 }

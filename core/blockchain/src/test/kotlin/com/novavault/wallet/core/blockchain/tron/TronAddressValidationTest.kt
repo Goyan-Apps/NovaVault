@@ -9,7 +9,7 @@ import org.junit.Test
 
 class TronAddressValidationTest {
 
-    private val adapter = TronChainAdapter(NoopTronApi)
+    private val adapter = TronChainAdapter(NoopTronApi, NoopMetadata)
 
     @Test
     fun acceptsValidBase58CheckAddress() {
@@ -54,4 +54,10 @@ private object NoopTronApi : com.novavault.wallet.core.network.api.TronApi {
     override suspend fun trc20Transfers(base58Address: String, limit: Int) = error("unused in this test")
     override suspend fun transactions(base58Address: String, limit: Int) = error("unused in this test")
     override suspend fun nowBlock() = error("unused in this test")
+    override suspend fun nodeInfo() = error("unused in this test")
+}
+
+/** Stub metadata - never called by validateAddress. */
+private object NoopMetadata : TokenMetadataProvider {
+    override suspend fun metadataForContract(contract: String): TokenMetadataProvider.TokenMetadata? = null
 }

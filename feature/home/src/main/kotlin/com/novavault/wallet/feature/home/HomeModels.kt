@@ -36,4 +36,6 @@ data class HomeUiState(
     val activityError: String? = null,
     val balancesError: String? = null,
     val hidden: Boolean = false,
+    val isMainnet: Boolean = false,
+    val isReadOnly: Boolean = false,
 )

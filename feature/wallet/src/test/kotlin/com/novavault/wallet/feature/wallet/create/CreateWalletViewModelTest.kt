@@ -79,7 +79,7 @@ class CreateWalletViewModelTest {
         override suspend fun setThemeMode(mode: com.novavault.wallet.core.common.settings.ThemeMode) = Unit
         override suspend fun setLanguage(language: com.novavault.wallet.core.common.settings.LanguageOption) = Unit
         override suspend fun setHideBalances(hidden: Boolean) = Unit
-        override suspend fun setEndpoint(id: String, customUrl: String?) = Unit
+        override suspend fun setNetwork(id: String, customUrl: String?) = Unit
         override suspend fun setIconAliasKey(key: String) = Unit
         override suspend fun setActiveWalletId(walletId: Long?) = Unit
     }

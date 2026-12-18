@@ -7,7 +7,7 @@ import com.novavault.wallet.core.common.error.DataResult
 import com.novavault.wallet.core.common.model.Chain
 import com.novavault.wallet.core.common.model.NetworkStatus
 import com.novavault.wallet.core.common.settings.EndpointPolicy
-import com.novavault.wallet.core.common.settings.TronEndpoint
+import com.novavault.wallet.core.common.settings.TronNetwork
 import com.novavault.wallet.core.common.settings.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class NetworkUiState(
-    val selectedEndpointId: String = TronEndpoint.NILE_ID,
+    val selectedNetworkId: String = TronNetwork.NILE_ID,
     val customUrl: String = "",
     val customUrlError: String? = null,
     val probing: Boolean = false,
@@ -40,16 +40,18 @@ class NetworkSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             val prefs = preferences.preferences.first()
             _state.value = NetworkUiState(
-                selectedEndpointId = prefs.endpointId,
+                selectedNetworkId = prefs.networkId,
                 customUrl = prefs.customEndpointUrl ?: "",
             )
         }
     }
 
-    fun selectEndpoint(id: String) {
+    /** Selects one of the three presets (Mainnet READ-ONLY / Nile / Shasta). */
+    fun selectNetwork(id: String) {
+        if (TronNetwork.byId(id) == null) return
         viewModelScope.launch {
-            preferences.setEndpoint(id, if (id == TronEndpoint.CUSTOM_ID) validatedCustomUrlOrNull() else null)
-            _state.update { it.copy(selectedEndpointId = id) }
+            preferences.setNetwork(id, null)
+            _state.update { it.copy(selectedNetworkId = id) }
         }
     }
 
@@ -61,7 +63,7 @@ class NetworkSettingsViewModel @Inject constructor(
                     url.isBlank() -> null
                     !EndpointPolicy.isHttps(url) -> "Endpoint must use https."
                     !EndpointPolicy.looksValid(url) -> "Not a valid https URL."
-                    EndpointPolicy.isKnownMainnet(url) -> "Mainnet endpoints are blocked in NovaVault v1.0 (testnet only)."
+                    EndpointPolicy.isKnownMainnet(url) -> "Mainnet hosts cannot be set as a custom endpoint. Use the TRON Mainnet (READ ONLY) preset."
                     else -> null
                 },
             )
@@ -71,8 +73,8 @@ class NetworkSettingsViewModel @Inject constructor(
     fun saveCustomEndpoint() {
         val url = validatedCustomUrlOrNull() ?: return
         viewModelScope.launch {
-            preferences.setEndpoint(TronEndpoint.CUSTOM_ID, url)
-            _state.update { it.copy(selectedEndpointId = TronEndpoint.CUSTOM_ID) }
+            preferences.setNetwork(TronNetwork.CUSTOM_ID, url)
+            _state.update { it.copy(selectedNetworkId = TronNetwork.CUSTOM_ID) }
         }
     }
 

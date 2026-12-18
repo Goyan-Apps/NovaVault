@@ -31,9 +31,31 @@ object Format {
         return "$" + df.format(v)
     }
 
+    /** USD unit price: 2 decimals for $1+, trailing-zero-trimmed for micro prices. */
+    fun price(value: Double): String {
+        return if (value >= 1.0) {
+            "$" + String.format(Locale.US, "%,.2f", value)
+        } else {
+            "$" + java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+        }
+    }
+
     fun shortAddress(address: String, lead: Int = 6, tail: Int = 6): String =
         if (address.length <= lead + tail + 3) address
         else "${address.take(lead)}...${address.takeLast(tail)}"
+
+    /** Compact holder counts: 1_234 -> "1.2K", 5_600_000 -> "5.6M". */
+    fun compactNumber(value: Long): String = when {
+        value >= 1_000_000 -> {
+            val m = value / 100_000.0
+            if (m >= 10) "${(m / 10).toInt()}M" else "${"%.1f".format(Locale.US, m)}M"
+        }
+        value >= 1_000 -> {
+            val k = value / 100.0
+            if (k >= 10) "${(k / 10).toInt()}K" else "${"%.1f".format(Locale.US, k)}K"
+        }
+        else -> value.toString()
+    }
 
     fun relativeTime(timestampMs: Long, nowMs: Long = System.currentTimeMillis()): String {
         val diff = (nowMs - timestampMs).coerceAtLeast(0)

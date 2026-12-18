@@ -21,7 +21,8 @@ class PreferencesUserPreferencesRepository @Inject constructor(
         val theme = stringPreferencesKey("theme_mode")
         val language = stringPreferencesKey("language")
         val hideBalances = booleanPreferencesKey("hide_balances")
-        val endpointId = stringPreferencesKey("endpoint_id")
+        // "endpoint_id" keeps its historical key so v1 installs migrate silently.
+        val networkId = stringPreferencesKey("endpoint_id")
         val customEndpointUrl = stringPreferencesKey("custom_endpoint_url")
         val iconAliasKey = stringPreferencesKey("icon_alias_key")
         val activeWalletId = longPreferencesKey("active_wallet_id")
@@ -38,7 +39,7 @@ class PreferencesUserPreferencesRepository @Inject constructor(
             language = runCatching { LanguageOption.valueOf(p[Keys.language] ?: LanguageOption.SYSTEM.name) }
                 .getOrDefault(LanguageOption.SYSTEM),
             hideBalances = p[Keys.hideBalances] ?: false,
-            endpointId = p[Keys.endpointId] ?: TronEndpoint.NILE_ID,
+            networkId = p[Keys.networkId] ?: TronNetwork.NILE_ID,
             customEndpointUrl = p[Keys.customEndpointUrl],
             iconAliasKey = p[Keys.iconAliasKey] ?: "default",
             activeWalletId = p[Keys.activeWalletId],
@@ -50,8 +51,8 @@ class PreferencesUserPreferencesRepository @Inject constructor(
     override suspend fun setHideBalances(hidden: Boolean) = dataStore.edit { it[Keys.hideBalances] = hidden }.let { }
     override suspend fun setIconAliasKey(key: String) = dataStore.edit { it[Keys.iconAliasKey] = key }.let { }
 
-    override suspend fun setEndpoint(id: String, customUrl: String?) = dataStore.edit {
-        it[Keys.endpointId] = id
+    override suspend fun setNetwork(id: String, customUrl: String?) = dataStore.edit {
+        it[Keys.networkId] = id
         customUrl?.let { url -> it[Keys.customEndpointUrl] = url } ?: it.remove(Keys.customEndpointUrl)
     }.let { }
 
@@ -60,13 +61,22 @@ class PreferencesUserPreferencesRepository @Inject constructor(
     }.let { }
 }
 
-fun UserPreferences.resolveEndpoint(): TronEndpoint {
-    val preset = TronEndpoint.byId(endpointId)
+/** Resolves the stored network selection into a concrete [TronNetwork]. */
+fun UserPreferences.resolveNetwork(): TronNetwork {
+    val preset = TronNetwork.byId(networkId)
     return when {
         preset != null -> preset
-        endpointId == TronEndpoint.CUSTOM_ID && customEndpointUrl != null &&
-            EndpointPolicy.looksValid(customEndpointUrl) ->
-            TronEndpoint(TronEndpoint.CUSTOM_ID, "Custom (testnet)", EndpointPolicy.normalize(customEndpointUrl))
-        else -> TronEndpoint.NILE
+        networkId == TronNetwork.CUSTOM_ID && customEndpointUrl != null &&
+            EndpointPolicy.looksValid(customEndpointUrl) &&
+            !EndpointPolicy.isKnownMainnet(customEndpointUrl) ->
+            TronNetwork(
+                id = TronNetwork.CUSTOM_ID,
+                label = "Custom (testnet)",
+                baseUrl = EndpointPolicy.normalize(customEndpointUrl ?: ""),
+                kind = NetworkKind.TESTNET,
+                readOnly = false,
+                description = "User provided https testnet endpoint.",
+            )
+        else -> TronNetwork.NILE
     }
 }

@@ -1,7 +1,6 @@
 package com.novavault.wallet.ui
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -9,19 +8,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,17 +33,16 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import androidx.navigation.NavType
 import com.novavault.wallet.core.common.navigation.Routes
-import com.novavault.wallet.core.ui.theme.NovaColors
 import com.novavault.wallet.feature.activity.ActivityScreen
 import com.novavault.wallet.feature.assets.ui.AssetsScreen
 import com.novavault.wallet.feature.assets.ui.detail.AssetDetailScreen
@@ -83,53 +79,81 @@ val BOTTOM_DESTINATIONS: List<BottomDestination> = listOf(
 
 @Composable
 fun AppRoot(hasWallets: Boolean) {
-    val navController = rememberNavController()
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (!hasWallets) {
+            val navController = rememberNavController()
             OnboardingNavHost(navController)
         } else {
-            MainNavHost(navController)
+            MainNavHost()
         }
     }
 }
 
 @Composable
 private fun OnboardingNavHost(navController: NavHostController) {
-    NavHost(
-        navController = navController,
-        startDestination = Routes.ONBOARDING,
-        enterTransition = { androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInHorizontally { it / 8 } },
-        exitTransition = { androidx.compose.animation.fadeOut() },
-        popEnterTransition = { androidx.compose.animation.fadeIn() },
-        popExitTransition = { androidx.compose.animation.fadeOut() },
+    // Onboarding has no bottom bar; content simply respects the status bar once.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
     ) {
-        composable(Routes.ONBOARDING) {
-            WelcomeScreen(
-                onCreateWallet = { navController.navigate(Routes.ONBOARDING_CREATE) },
-                onImportWallet = { navController.navigate(Routes.ONBOARDING_IMPORT) },
-            )
-        }
-        composable(Routes.ONBOARDING_CREATE) {
-            CreateWalletScreen(
-                onBack = { navController.popBackStack() },
-                onDone = { navController.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } } },
-            )
-        }
-        composable(Routes.ONBOARDING_IMPORT) {
-            ImportWalletScreen(
-                onBack = { navController.popBackStack() },
-                onDone = { navController.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } } },
-            )
+        NavHost(
+            navController = navController,
+            startDestination = Routes.ONBOARDING,
+            enterTransition = { androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInHorizontally { it / 8 } },
+            exitTransition = { androidx.compose.animation.fadeOut() },
+            popEnterTransition = { androidx.compose.animation.fadeIn() },
+            popExitTransition = { androidx.compose.animation.fadeOut() },
+        ) {
+            composable(Routes.ONBOARDING) {
+                WelcomeScreen(
+                    onCreateWallet = { navController.navigate(Routes.ONBOARDING_CREATE) },
+                    onImportWallet = { navController.navigate(Routes.ONBOARDING_IMPORT) },
+                )
+            }
+            composable(Routes.ONBOARDING_CREATE) {
+                CreateWalletScreen(
+                    onBack = { navController.popBackStack() },
+                    onDone = { navController.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } } },
+                )
+            }
+            composable(Routes.ONBOARDING_IMPORT) {
+                ImportWalletScreen(
+                    onBack = { navController.popBackStack() },
+                    onDone = { navController.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } } },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun MainNavHost(navController: NavHostController) {
-    Box(modifier = Modifier.fillMaxSize()) {
+private fun MainNavHost() {
+    val navController = rememberNavController()
+
+    // Scaffold owns the bottom inset accounting once: content never hides behind
+    // the bottom bar, and the bar never double-pads the navigation gesture area.
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            NovaBottomBar(
+                currentRoute = currentRoute(navController),
+                onSelect = { route ->
+                    navController.navigate(route) {
+                        popUpTo(Routes.HOME) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
             enterTransition = { androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInHorizontally { it / 10 } },
             exitTransition = { androidx.compose.animation.fadeOut() },
             popEnterTransition = { androidx.compose.animation.fadeIn() },
@@ -225,18 +249,6 @@ private fun MainNavHost(navController: NavHostController) {
                 IconStudioScreen(onBack = { navController.popBackStack() })
             }
         }
-
-        NovaBottomBar(
-            currentRoute = currentRoute(navController),
-            onSelect = { route ->
-                navController.navigate(route) {
-                    popUpTo(Routes.HOME) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
     }
 }
 
@@ -246,81 +258,96 @@ private fun currentRoute(navController: NavHostController): String? {
     return entry?.destination?.route
 }
 
+/**
+ * Five destinations with equal weights - correctly aligned on every screen
+ * width, no fixed-width overflow, per-item selection indicator that cannot
+ * drift, and one navigationBarsPadding applied here only.
+ */
 @Composable
-private fun NovaBottomBar(
+internal fun NovaBottomBar(
     currentRoute: String?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
-    val selectedIndex = BOTTOM_DESTINATIONS.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val barHeight = 64.dp
-    val itemWidth: Dp = 68.dp
-    val indicatorOffset by animateDpAsState(
-        targetValue = (itemWidth * selectedIndex.toFloat()) + (itemWidth / 2f) - 26.dp,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
-        label = "indicator",
-    )
+    val itemShape = RoundedCornerShape(16.dp)
+    val barShape = RoundedCornerShape(22.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = bottomInset)
-            .padding(horizontal = 16.dp),
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 8.dp),
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(barHeight)
-                .clip(RoundedCornerShape(22.dp))
+                .height(64.dp)
+                .clip(barShape)
                 .background(MaterialTheme.colorScheme.surfaceContainer),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .offset(x = indicatorOffset)
-                    .size(52.dp, 44.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(NovaColors.Azure400.copy(alpha = 0.22f)),
-            )
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BOTTOM_DESTINATIONS.forEach { destination ->
-                    val selected = destination.route == currentRoute
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+            BOTTOM_DESTINATIONS.forEach { destination ->
+                val selected = destination.route == currentRoute
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.12f else 1f,
+                    label = "iconScale",
+                )
+                // padding BEFORE clip/background shrinks the selection pill to
+                // hug the content instead of filling the whole bar height.
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(64.dp)
+                        .padding(vertical = 7.dp)
+                        .clip(itemShape)
+                        .background(
+                            if (selected) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                            } else {
+                                androidx.compose.ui.graphics.Color.Transparent
+                            },
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(destination.route)
+                        }
+                        .padding(horizontal = 2.dp),
+                ) {
+                    Icon(
+                        painterResource(destination.iconRes),
+                        contentDescription = stringResource(destination.labelRes),
+                        tint = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         modifier = Modifier
-                            .width(itemWidth)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelect(destination.route)
-                            }
-                            .padding(vertical = 6.dp),
-                    ) {
-                        Icon(
-                            painterResource(destination.iconRes),
-                            contentDescription = stringResource(destination.labelRes),
-                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .graphicsLayer {
-                                    scaleX = if (selected) 1.15f else 1f
-                                    scaleY = if (selected) 1.15f else 1f
-                                },
-                        )
-                        Text(
-                            text = stringResource(destination.labelRes),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                            .size(22.dp)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            },
+                    )
+                    Text(
+                        text = stringResource(destination.labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

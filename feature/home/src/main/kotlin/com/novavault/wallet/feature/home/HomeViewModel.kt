@@ -8,23 +8,24 @@ import com.novavault.wallet.core.common.error.AppError
 import com.novavault.wallet.core.common.error.DataResult
 import com.novavault.wallet.core.common.model.Chain
 import com.novavault.wallet.core.common.model.DataSource
+import com.novavault.wallet.core.common.settings.TronNetwork
 import com.novavault.wallet.core.common.settings.UserPreferencesRepository
-import com.novavault.wallet.core.common.settings.TronEndpoint
-import com.novavault.wallet.core.common.settings.resolveEndpoint
+import com.novavault.wallet.core.common.settings.resolveNetwork
 import com.novavault.wallet.core.common.util.Format
 import com.novavault.wallet.core.common.util.MoneyMath
-import com.novavault.wallet.core.database.data.WalletRepository
 import com.novavault.wallet.core.database.data.DemoRepository
+import com.novavault.wallet.core.database.data.WalletRepository
 import com.novavault.wallet.core.network.repository.MarketsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -45,7 +46,7 @@ class HomeViewModel @Inject constructor(
     @DefaultDispatcher private val dispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    private val networkState = MutableStateFlow<NetworkUiState>(NetworkUiState(checking = true))
+    private val networkState = MutableStateFlow(NetworkUiState(checking = true))
     private val verifiedState = MutableStateFlow<List<com.novavault.wallet.core.common.model.BalanceSnapshot>>(emptyList())
     private val balancesError = MutableStateFlow<String?>(null)
     private val chartState = MutableStateFlow<ChartUiState>(ChartUiState.Loading)
@@ -54,30 +55,41 @@ class HomeViewModel @Inject constructor(
     private val refreshing = MutableStateFlow(false)
     private val initialLoading = MutableStateFlow(true)
     private var trxPriceRef: Double? = null
-
+    private var activeNetwork: TronNetwork = TronNetwork.NILE
 
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
     init {
-        // keep sections live from their own flows
+        // keep wallet/demo/hidden state live from their own flows
         viewModelScope.launch(dispatcher) {
-            kotlinx.coroutines.flow.combine(
+            combine(
                 walletRepository.wallets(),
                 preferences.preferences,
                 demoRepository.activeProfileAssets(),
-            ) { wallets, prefs, demo -> Triple(wallets, prefs, demo) }
-                .collect { (wallets, prefs, demo) ->
-                    val wallet = wallets.firstOrNull { it.isActive } ?: wallets.firstOrNull()
+            ) { wallets, prefs, demo ->
+                val wallet = wallets.firstOrNull { it.isActive } ?: wallets.firstOrNull()
+                val network = prefs.resolveNetwork()
+                activeNetwork = network
+                Triple(wallet, prefs, demo to network)
+            }
+                .collect { (wallet, prefs, pair) ->
+                    val (demo, network) = pair
                     applyDerived {
                         it.copy(
                             wallet = wallet,
                             hidden = prefs.hideBalances,
-                            network = it.network.copy(endpointLabel = endpointLabel(prefs.endpointId)),
+                            network = it.network.copy(endpointLabel = networkLabel(network)),
+                            isMainnet = network.isMainnet,
+                            isReadOnly = network.readOnly,
                             demoAssets = demo,
-                            demoTotalUsdText = if (demo.isEmpty()) null else Format.usd(
-                                MoneyMath.portfolioTotal(demo.map { d -> d.amount to (d.priceOverride ?: BigDecimal.ZERO) }),
-                            ),
+                            demoTotalUsdText = if (demo.isEmpty()) {
+                                null
+                            } else {
+                                Format.usd(
+                                    MoneyMath.portfolioTotal(demo.map { d -> d.amount to (d.priceOverride ?: BigDecimal.ZERO) }),
+                                )
+                            },
                         )
                     }
                 }
@@ -88,15 +100,13 @@ class HomeViewModel @Inject constructor(
                     flow.collect { applyDerived { it } }
                 }
             }
-        viewModelScope.launch { demoRepository.ensureDefaultProfile() }
+        viewModelScope.launch(dispatcher) { demoRepository.ensureDefaultProfile() }
         refresh()
     }
 
     private fun applyDerived(patch: (HomeUiState) -> HomeUiState) {
         _state.update { current ->
-            val wallet = current.wallet
             val native = verifiedState.value.firstOrNull { it.asset.kind == com.novavault.wallet.core.common.model.AssetKind.NATIVE }
-            val demo = _state.value.demoAssets
             patch(current).copy(
                 loading = initialLoading.value,
                 refreshing = refreshing.value,
@@ -118,18 +128,10 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun endpointLabel(id: String): String = when (id) {
-        TronEndpoint.NILE_ID -> "Nile Testnet"
-        TronEndpoint.SHASTA_ID -> "Shasta Testnet"
-        else -> "Custom Testnet"
-    }
-
-    init {
-        viewModelScope.launch {
-            // ensure a demo profile exists so Balance Studio opens with content
-            demoRepository.ensureDefaultProfile()
-        }
-        refresh()
+    private fun networkLabel(network: TronNetwork): String = when {
+        network.id == TronNetwork.CUSTOM_ID -> "Custom testnet"
+        network.isMainnet -> "Mainnet (read-only)"
+        else -> network.label
     }
 
     fun refresh() {
@@ -231,16 +233,15 @@ class HomeViewModel @Inject constructor(
                 } else {
                     ChartUiState.Unavailable("No chart data available right now.")
                 }
-                // also grab TRX price reference from cached markets for USD conversions
-                when (val markets = marketsRepository.markets(forceRefresh = false)) {
-                    is DataResult.Success -> {
-                        trxPriceRef = markets.data.firstOrNull { it.symbol.equals("TRX", true) }?.priceUsd
-                    }
-                    else -> Unit
-                }
             }
             is DataResult.Failure -> chartState.value = ChartUiState.Unavailable(result.error.userMessage())
         }
+        // TRX reference price is independent of the chart succeeding
+        when (val markets = marketsRepository.markets(forceRefresh = false)) {
+            is DataResult.Success -> {
+                trxPriceRef = markets.data.firstOrNull { it.symbol.equals("TRX", true) }?.priceUsd
+            }
+            else -> Unit
+        }
     }
-
 }

@@ -12,29 +12,34 @@ import com.novavault.wallet.core.common.model.TxSummary
 import com.novavault.wallet.core.common.util.Format
 import com.novavault.wallet.core.network.api.TronApi
 import com.novavault.wallet.core.network.dto.TronAccountEnvelope
+import com.novavault.wallet.core.network.dto.Trc20TokenInfo
 import com.novavault.wallet.core.network.dto.Trc20TransferEnvelope
 import com.novavault.wallet.core.network.dto.TronTxEnvelope
 import com.novavault.wallet.core.network.error.toAppError
 import com.novavault.wallet.core.security.crypto.Base58Check
 import java.math.BigDecimal
 import java.math.BigInteger
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Verified-data adapter for TRON testnets (Nile/Shasta). Talks to a TronGrid
- * compatible API. Only live, confirmed data is returned; failures surface as
- * typed errors and nothing is ever invented.
+ * Verified-data adapter for TRON (mainnet + Nile/Shasta testnets). Talks to the
+ * TronGrid-compatible endpoint of the ACTIVE network; responses are validated
+ * and only live, confirmed data is returned. Failures surface as typed errors
+ * and nothing is ever invented. On mainnet the adapter is strictly read-only by
+ * construction (the API surface and the MainnetGuardInterceptor enforce it).
  */
 @Singleton
 class TronChainAdapter @Inject constructor(
     private val api: TronApi,
+    private val metadataProvider: TokenMetadataProvider,
 ) : ChainAdapter {
 
     override val chain: Chain = Chain.TRON
 
     /** symbol/decimals metadata learned from trc20 transfer payloads. */
-    private val tokenMetadata = HashMap<String, com.novavault.wallet.core.network.dto.Trc20TokenInfo>()
+    private val learnedMetadata = ConcurrentHashMap<String, Trc20TokenInfo>()
 
     override suspend fun networkStatus(): DataResult<NetworkStatus> = try {
         val started = System.currentTimeMillis()
@@ -59,7 +64,7 @@ class TronChainAdapter @Inject constructor(
         val env = api.account(address)
         val accountError = env.error
         if (!env.success && accountError != null) {
-            DataResult.Failure(AppErrorFor(accountError))
+            DataResult.Failure(appErrorFor(accountError))
         } else {
             val account = env.data.firstOrNull()
             val now = System.currentTimeMillis()
@@ -74,18 +79,17 @@ class TronChainAdapter @Inject constructor(
             )
             for (entry in account?.trc20 ?: emptyList()) {
                 for ((contract, raw) in entry) {
-                    val meta = tokenMetadata[contract]
-                    val normalized = meta?.decimals?.takeIf { it > 0 }?.let { decimals ->
-                        java.math.BigDecimal(java.math.BigInteger(raw))
-                            .divide(java.math.BigDecimal(java.math.BigInteger.TEN.pow(decimals)), 20, java.math.RoundingMode.HALF_DOWN)
-                            .stripTrailingZeros()
+                    if (!isValidContractAddress(contract)) continue // skip malformed provider data
+                    val meta = resolveMetadata(contract)
+                    val normalized = meta?.decimals?.takeIf { it in 0..TokenMetadataProvider.TokenMetadata.MAX_DECIMALS }?.let { decimals ->
+                        scaled(raw, decimals)
                     }
                     result += BalanceSnapshot(
                         asset = AssetRef(
                             chain = chain,
                             id = contract,
                             symbol = meta?.symbol?.takeIf { it.isNotBlank() } ?: "TRC-20",
-                            name = meta?.name?.takeIf { it.isNotBlank() } ?: contract.take(10) + "...",
+                            name = meta?.name?.takeIf { it.isNotBlank() } ?: shortContract(contract),
                             decimals = meta?.decimals ?: 0,
                             kind = AssetKind.TOKEN,
                             contractAddress = contract,
@@ -111,17 +115,13 @@ class TronChainAdapter @Inject constructor(
         val nativeError = native?.error
 
         if (native != null && !native.success && nativeError != null) {
-            DataResult.Failure(AppErrorFor(nativeError))
+            DataResult.Failure(appErrorFor(nativeError))
         } else {
             val txs = ArrayList<TxSummary>()
             trc20?.data?.forEach { t ->
                 rememberMetadata(t.token_info)
-                val decimals = t.token_info.decimals.coerceAtLeast(0)
-                val amount = runCatching {
-                    java.math.BigDecimal(java.math.BigInteger(t.value))
-                        .divide(java.math.BigDecimal(java.math.BigInteger.TEN.pow(decimals)), 20, java.math.RoundingMode.HALF_DOWN)
-                        .stripTrailingZeros()
-                }.getOrDefault(java.math.BigDecimal.ZERO)
+                val decimals = t.token_info.decimals.coerceIn(0, TokenMetadataProvider.TokenMetadata.MAX_DECIMALS)
+                val amount = runCatching { scaled(t.value, decimals) }.getOrDefault(BigDecimal.ZERO)
                 val isOut = t.from.equals(address, ignoreCase = true)
                 txs += TxSummary(
                     id = t.transaction_id,
@@ -185,9 +185,31 @@ class TronChainAdapter @Inject constructor(
         return payload.size == 21 && (payload[0].toInt() and 0xFF) == 0x41
     }
 
-    private fun rememberMetadata(info: com.novavault.wallet.core.network.dto.Trc20TokenInfo) {
-        if (info.address.isNotBlank() && info.symbol.isNotBlank()) {
-            tokenMetadata[info.address] = info
+    /** Structural TRC-20 contract address validation (base58check, TRON prefix 0x41). */
+    fun isValidContractAddress(contract: String): Boolean = validateAddress(contract)
+
+    private suspend fun resolveMetadata(contract: String): TokenMetadataProvider.TokenMetadata? {
+        val providerMeta = runCatching { metadataProvider.metadataForContract(contract) }.getOrNull()
+        if (providerMeta != null && providerMeta.isValid) {
+            return providerMeta
+        }
+        val learned = learnedMetadata[contract]
+        if (learned != null && learned.decimals in 0..TokenMetadataProvider.TokenMetadata.MAX_DECIMALS) {
+            return TokenMetadataProvider.TokenMetadata(
+                contract = contract,
+                symbol = learned.symbol,
+                name = learned.name,
+                decimals = learned.decimals,
+            )
+        }
+        return null
+    }
+
+    private fun rememberMetadata(info: Trc20TokenInfo) {
+        if (info.address.isNotBlank() && info.symbol.isNotBlank() &&
+            info.decimals in 0..TokenMetadataProvider.TokenMetadata.MAX_DECIMALS
+        ) {
+            learnedMetadata[info.address] = info
         }
     }
 
@@ -197,8 +219,15 @@ class TronChainAdapter @Inject constructor(
     private fun base58OfHex(hex: String): String? =
         Format.hexToBytes(hex)?.let { Base58Check.encode(it) }
 
+    private fun shortContract(contract: String): String = contract.take(10) + "..."
+
     private companion object {
-        fun AppErrorFor(message: String) = com.novavault.wallet.core.common.error.AppError.Network(
+        fun scaled(raw: String, decimals: Int): BigDecimal =
+            BigDecimal(BigInteger(raw))
+                .divide(BigDecimal(BigInteger.TEN.pow(decimals)), 20, java.math.RoundingMode.HALF_DOWN)
+                .stripTrailingZeros()
+
+        fun appErrorFor(message: String) = com.novavault.wallet.core.common.error.AppError.Network(
             code = null,
             message = message,
         )

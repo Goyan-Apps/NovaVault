@@ -6,8 +6,10 @@ import okhttp3.Interceptor
 import okhttp3.Response
 
 /**
- * Rewrites every TRON request onto the endpoint currently configured by the user.
- * Only testnet presets or an explicitly validated custom https URL can be set.
+ * Rewrites every TRON request onto the endpoint of the currently active network.
+ * The base URL is read once per request so a network switch mid-flight stays
+ * consistent. Only preset networks or an explicitly validated custom https URL
+ * can be set; mainnet is reachable exclusively through the read-only preset.
  */
 class EndpointInterceptor(
     private val endpointUrl: () -> String,
@@ -15,18 +17,19 @@ class EndpointInterceptor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        val current = endpointUrl().toHttpUrlOrNull() ?: DEFAULT_URL
-        val newUrl: HttpUrl = current.newBuilder()
-            .encodedPath(normalizePath(request.url.encodedPath))
+        val current: HttpUrl = endpointUrl().toHttpUrlOrNull() ?: DEFAULT_URL
+        val path = normalizePath(request.url.encodedPath, current.encodedPath)
+        val newUrl = current.newBuilder()
+            .encodedPath(path)
             .query(request.url.query)
             .build()
         return chain.proceed(request.newBuilder().url(newUrl).build())
     }
 
-    private fun normalizePath(path: String): String {
+    private fun normalizePath(path: String, basePath: String): String {
         val p = path.removePrefix("/")
-        val base = endpointUrl().toHttpUrlOrNull()?.encodedPath ?: "/"
-        return (base.removeSuffix("/") + "/" + p).ifEmpty { "/$p" }
+        val base = basePath.removeSuffix("/")
+        return (base + "/" + p).ifEmpty { "/$p" }
     }
 
     companion object {

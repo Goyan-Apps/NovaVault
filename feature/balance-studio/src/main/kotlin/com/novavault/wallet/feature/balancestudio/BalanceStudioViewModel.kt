@@ -3,12 +3,17 @@ package com.novavault.wallet.feature.balancestudio
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.novavault.wallet.core.common.di.IoDispatcher
+import com.novavault.wallet.core.common.util.Format
+import com.novavault.wallet.core.database.data.CatalogReferencePrices
 import com.novavault.wallet.core.database.data.DemoRepository
+import com.novavault.wallet.core.database.data.TokenCatalogRepository
+import com.novavault.wallet.core.database.model.CatalogRefreshResult
+import com.novavault.wallet.core.database.model.CatalogToken
 import com.novavault.wallet.core.database.model.DemoAssetDisplay
 import com.novavault.wallet.feature.balancestudio.logic.BalanceCalculator
-import com.novavault.wallet.feature.balancestudio.logic.DemoAssetCatalog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,17 +24,39 @@ import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import javax.inject.Inject
 
+/**
+ * One row of the staged (not yet applied) demo portfolio. Identified by a
+ * stable [tokenId] (contract address for real tokens) so duplicate symbols can
+ * never collide.
+ */
 data class StagedAsset(
     val dbId: Long,
+    val tokenId: String,
     val symbol: String,
     val name: String,
     val glyph: String,
+    val decimals: Int,
+    val isRealToken: Boolean,
     val amountText: String,
     val priceText: String,
+    val priceIsReference: Boolean,
+    val logoUrl: String?,
 ) {
     val amount: BigDecimal? get() = BalanceCalculator.parseAmount(amountText)
     val price: BigDecimal? get() = BalanceCalculator.parseAmount(priceText)
 }
+
+/** Catalog picker state (real TRON mainnet token identities). */
+data class CatalogUiState(
+    val loading: Boolean = false,
+    val entries: List<CatalogToken> = emptyList(),
+    val query: String = "",
+    val stablecoinsOnly: Boolean = false,
+    val refreshing: Boolean = false,
+    val canLoadMore: Boolean = false,
+    val error: String? = null,
+    val lastRefreshAtMs: Long? = null,
+)
 
 data class BalanceStudioUiState(
     val loading: Boolean = true,
@@ -41,27 +68,37 @@ data class BalanceStudioUiState(
     val dirty: Boolean = false,
     val amountError: Boolean = false,
     val applying: Boolean = false,
+    val catalog: CatalogUiState = CatalogUiState(),
 ) {
     data class ProfileChip(val id: Long, val name: String, val isActive: Boolean)
 }
 
 /**
- * Balance Studio. Every value edited here is SIMULATED. Applying writes to the
- * local demo store only; verified blockchain data is never touched.
+ * Balance Studio. Every value edited here is SIMULATED. The asset catalog
+ * contains real TRON Mainnet token identities, but quantities and prices are
+ * demo data: they are always labelled Demo and never touch verified balances.
  */
 @HiltViewModel
 class BalanceStudioViewModel @Inject constructor(
     private val demoRepository: DemoRepository,
+    private val catalogRepository: TokenCatalogRepository,
+    private val referencePrices: CatalogReferencePrices,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BalanceStudioUiState())
     val state: StateFlow<BalanceStudioUiState> = _state.asStateFlow()
 
+    private val pageSize = 30
+    private var catalogJob: Job? = null
+
     init {
         viewModelScope.launch(ioDispatcher) {
             demoRepository.ensureDefaultProfile()
+            referencePrices.refresh() // best effort; offline keeps the empty cache
             reload()
+            catalogRepository.ensureSeeded()
+            loadCatalogPage(reset = true)
         }
     }
 
@@ -73,11 +110,16 @@ class BalanceStudioViewModel @Inject constructor(
             val staged = assets.map {
                 StagedAsset(
                     dbId = it.id,
+                    tokenId = it.contractAddress ?: "legacy:${it.symbol}",
                     symbol = it.symbol,
                     name = it.name,
                     glyph = it.glyph,
+                    decimals = it.decimals,
+                    isRealToken = it.isRealToken,
                     amountText = it.amount.stripTrailingZeros().toPlainString(),
                     priceText = it.priceOverride?.stripTrailingZeros()?.toPlainString() ?: "",
+                    priceIsReference = it.priceIsReference,
+                    logoUrl = it.logoUrl,
                 )
             }
             val persistedTotal = BalanceCalculator.total(assets.map { it.amount to it.priceOverride })
@@ -88,7 +130,7 @@ class BalanceStudioViewModel @Inject constructor(
                     activeProfileId = activeId,
                     staged = staged,
                     stagedTotalText = formatTotal(staged),
-                    persistedTotalText = com.novavault.wallet.core.common.util.Format.usd(persistedTotal),
+                    persistedTotalText = Format.usd(persistedTotal),
                     dirty = false,
                     amountError = false,
                 )
@@ -97,41 +139,80 @@ class BalanceStudioViewModel @Inject constructor(
     }
 
     private fun formatTotal(staged: List<StagedAsset>): String =
-        com.novavault.wallet.core.common.util.Format.usd(BalanceCalculator.total(staged.map { it.amount to it.price }))
+        Format.usd(BalanceCalculator.total(staged.map { it.amount to it.price }))
 
-    fun updateAmount(symbol: String, text: String) {
-        _state.update {
-            it.copy(
-                staged = it.staged.map { a -> if (a.symbol == symbol) a.copy(amountText = text) else a },
-                stagedTotalText = formatTotal(it.staged),
+    // ------------------------------------------------------------------
+    // Staged portfolio edits
+    // ------------------------------------------------------------------
+
+    fun updateAmount(tokenId: String, text: String) {
+        _state.update { current ->
+            val patched = current.staged.map { a -> if (a.tokenId == tokenId) a.copy(amountText = text) else a }
+            current.copy(
+                staged = patched,
+                stagedTotalText = formatTotal(patched),
                 dirty = true,
                 amountError = false,
             )
         }
     }
 
-    fun updatePrice(symbol: String, text: String) {
-        _state.update {
-            it.copy(
-                staged = it.staged.map { a -> if (a.symbol == symbol) a.copy(priceText = text) else a },
-                stagedTotalText = formatTotal(it.staged),
+    fun updatePrice(tokenId: String, text: String) {
+        _state.update { current ->
+            val patched = current.staged.map { a ->
+                if (a.tokenId == tokenId) {
+                    a.copy(priceText = text, priceIsReference = false)
+                } else {
+                    a
+                }
+            }
+            current.copy(
+                staged = patched,
+                stagedTotalText = formatTotal(patched),
                 dirty = true,
             )
         }
     }
 
-    fun addAsset(preset: DemoAssetCatalog.Preset) {
-        _state.update {
-            if (it.staged.any { a -> a.symbol == preset.symbol }) it else it.copy(
-                staged = it.staged + StagedAsset(0, preset.symbol, preset.name, preset.glyph, "0", ""),
-                dirty = true,
-            )
+    /** Adds a REAL catalog token to the staged demo portfolio (quantity simulated). */
+    fun addCatalogToken(token: CatalogToken) {
+        _state.update { current ->
+            if (current.staged.any { it.tokenId == token.contract }) {
+                current
+            } else {
+                val referencePrice = referencePrices.priceFor(token.symbol)?.let {
+                    runCatching { BigDecimal.valueOf(it) }.getOrNull()
+                }
+                val newAsset = StagedAsset(
+                    dbId = 0,
+                    tokenId = token.contract,
+                    symbol = token.symbol,
+                    name = if (token.isNative) token.name else "${token.name} (TRC-20)",
+                    glyph = token.symbol.take(2),
+                    decimals = token.decimals,
+                    isRealToken = true,
+                    amountText = "0",
+                    priceText = referencePrice?.stripTrailingZeros()?.toPlainString() ?: "",
+                    priceIsReference = referencePrice != null,
+                    logoUrl = token.logoUrl,
+                )
+                current.copy(
+                    staged = current.staged + newAsset,
+                    dirty = true,
+                    stagedTotalText = formatTotal(current.staged + newAsset),
+                )
+            }
         }
     }
 
-    fun removeAsset(symbol: String) {
-        _state.update {
-            it.copy(staged = it.staged.filterNot { a -> a.symbol == symbol }, dirty = true)
+    fun removeAsset(tokenId: String) {
+        _state.update { current ->
+            val patched = current.staged.filterNot { a -> a.tokenId == tokenId }
+            current.copy(
+                staged = patched,
+                stagedTotalText = formatTotal(patched),
+                dirty = true,
+            )
         }
     }
 
@@ -154,8 +235,11 @@ class BalanceStudioViewModel @Inject constructor(
                     amount = it.amount ?: BigDecimal.ZERO,
                     priceOverride = it.price,
                     glyph = it.glyph,
-                    chainId = "demo",
-                    contractAddress = null,
+                    chainId = if (it.isRealToken) "tron-mainnet" else "demo",
+                    contractAddress = if (it.isRealToken) it.tokenId else null,
+                    decimals = it.decimals,
+                    priceIsReference = it.priceIsReference,
+                    logoUrl = it.logoUrl,
                 )
             }
             demoRepository.replaceAssets(profileId, displays)
@@ -175,6 +259,10 @@ class BalanceStudioViewModel @Inject constructor(
         reload()
     }
 
+    // ------------------------------------------------------------------
+    // Profile management (create / switch / rename / delete-with-confirm)
+    // ------------------------------------------------------------------
+
     fun createProfile(name: String) {
         viewModelScope.launch(ioDispatcher) {
             demoRepository.createProfile(name)
@@ -189,10 +277,75 @@ class BalanceStudioViewModel @Inject constructor(
         }
     }
 
+    fun renameProfile(profileId: Long, name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch(ioDispatcher) {
+            demoRepository.renameProfile(profileId, name.trim())
+            reload()
+        }
+    }
+
     fun deleteProfile(profileId: Long) {
         viewModelScope.launch(ioDispatcher) {
             demoRepository.deleteProfile(profileId)
+            // ensure at least one profile remains for the studio to edit
+            demoRepository.ensureDefaultProfile()
             reload()
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Catalog picker (real TRON token directory)
+    // ------------------------------------------------------------------
+
+    fun catalogSetQuery(query: String) {
+        _state.update { it.copy(catalog = it.catalog.copy(query = query)) }
+        loadCatalogPage(reset = true)
+    }
+
+    fun catalogSetStablecoinsOnly(enabled: Boolean) {
+        _state.update { it.copy(catalog = it.catalog.copy(stablecoinsOnly = enabled)) }
+        loadCatalogPage(reset = true)
+    }
+
+    fun loadCatalogPage(reset: Boolean) {
+        catalogJob?.cancel()
+        catalogJob = viewModelScope.launch(ioDispatcher) {
+            val current = _state.value.catalog
+            val offset = if (reset) 0 else current.entries.size
+            _state.update { it.copy(catalog = it.catalog.copy(loading = true, error = null)) }
+            val category =
+                if (current.stablecoinsOnly) TokenCatalogRepository.Category.Stablecoins
+                else TokenCatalogRepository.Category.All
+            val rows = catalogRepository.page(category, current.query, pageSize, offset)
+            _state.update {
+                it.copy(
+                    catalog = it.catalog.copy(
+                        loading = false,
+                        entries = if (reset) rows else it.catalog.entries + rows,
+                        canLoadMore = rows.size >= pageSize,
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Pulls fresh pages from the Tronscan directory; cache survives failures. */
+    fun refreshCatalog() {
+        _state.update { it.copy(catalog = it.catalog.copy(refreshing = true, error = null)) }
+        viewModelScope.launch(ioDispatcher) {
+            val result = catalogRepository.refresh()
+            val lastRefresh = catalogRepository.lastRefreshAt()
+            _state.update {
+                it.copy(
+                    catalog = it.catalog.copy(
+                        refreshing = false,
+                        lastRefreshAtMs = lastRefresh,
+                        error = if (!result.providerReached) "Catalog provider unavailable - showing cached tokens." else null,
+                    ),
+                )
+            }
+            loadCatalogPage(reset = true)
         }
     }
 }

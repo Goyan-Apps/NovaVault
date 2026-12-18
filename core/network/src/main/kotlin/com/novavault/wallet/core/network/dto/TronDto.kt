@@ -105,3 +105,12 @@ data class NowBlockRaw(
     val number: Long = 0,
     val timestamp: Long = 0,
 )
+
+@Serializable
+data class TronNodeInfo(
+    val blockHeight: Long = 0,
+    val config: TronNodeConfig? = null,
+)
+
+@Serializable
+data class TronNodeConfig(val nodeName: String? = null)

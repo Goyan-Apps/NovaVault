@@ -1,10 +1,22 @@
 # NovaVault Wallet
 
-**A premium, testnet-only Android cryptocurrency wallet demo.** Original brand, original artwork, honest data labels. NovaVault never enables mainnet, never transmits secrets off device, and never shows a number without telling you where it came from.
+**A premium Android cryptocurrency wallet demo — now with read-only TRON Mainnet support.** Original brand, original artwork, honest data labels. NovaVault can VIEW live mainnet data but can never move real assets, never transmits secrets off device, and never shows a number without telling you where it came from.
 
-> **Status:** v1.0.0 — complete, buildable, testable. 110 unit tests passing.
+> **Status:** v2.0.0 — complete, buildable, testable. **161 unit tests passing (0 failures, 0 skipped)** across 13 modules, including Robolectric-backed Compose UI tests.
 >
-> **This is not a real-money wallet.** Verified data comes only from TRON testnets (Nile / Shasta). Testnet coins have no value. Everything labelled `DEMO` is simulated locally in Balance Studio.
+> **This is not a real-money wallet.** Balances and history from TRON Mainnet are shown strictly READ-ONLY. Testnet coins have no value. Everything labelled `DEMO` is simulated locally in Balance Studio.
+
+---
+
+## What's new in 2.0
+
+1. **TRON Mainnet — READ ONLY.** A third network preset alongside Nile and Shasta. Real TRX balances, verified TRC-20 balances, token metadata and transaction history from `api.trongrid.io`. Transfers, signing and broadcasting are impossible: the UI never offers them on mainnet, and a network-layer guard (`MainnetGuardInterceptor`) blocks every write-capable endpoint before a request leaves the device.
+2. **Real token catalog in Balance Studio.** The fictional NUSD/TST/GLD/DVPN/NOVA picker is gone. The picker now lists real TRON Mainnet tokens (TRX, USDT, USDD, JST, SUN, BTT, WIN, USDC, TUSD, USD1, USDJ and 37 more verified entries) with logos, contract addresses, decimals, holder counts and Verified/Unverified identity pills — plus a dedicated Stablecoins category, search and pagination.
+3. **Dynamic catalog discovery.** Seed rows are compiled in and were verified against live provider data; at runtime the catalog refreshes from the public Tronscan TRC-20 directory with strict spam filtering and honest Unverified labelling. The catalog never claims full coverage of every TRON token.
+4. **Strict network isolation.** Every network has its own endpoint, data source and caches. Cached transactions are keyed by `(network, address)`; a network switch invalidates all in-memory caches. Balances, tokens and history are never mixed between networks.
+5. **UI repairs everywhere.** Settings Appearance rebuilt as three separate cards with correct selected states; bottom navigation rebuilt with equal-width destinations (no more overlap at any screen size); edge-to-edge insets handled once via Scaffold (status bar, navigation bar, no double padding, no hidden content); Balance Studio gained portfolio rename/delete-with-confirmation.
+6. **Asset details redesigned.** Identity card (logo, name, symbol, network, contract, decimals, verified status), verified balance card with reference price, strictly separated simulated card, and per-asset history.
+7. **51 new tests**, including network-isolation tests, mainnet-guard tests, catalog validation/spam-filter tests, seed-catalog contract verification, and Compose UI tests for Settings, Balance Studio's catalog picker and the bottom navigation.
 
 ---
 
@@ -13,11 +25,11 @@
 - Premium dark/light Material 3 design system (deep navy, azure-violet accents, custom typography, gradients, skeletons, animated charts and bottom bar)
 - Multi-module Clean Architecture + MVVM: 6 core modules + 8 feature modules
 - Wallet profiles with BIP39 mnemonics (12/24 words), BIP44 TRON derivation, Android Keystore encryption
-- TRON testnet adapter with live balances, token metadata, transaction history and network-status probe
-- Balance Studio: staged simulated portfolios with preview, apply, reset, multiple profiles
+- TRON adapter for three networks with live balances, token metadata, transaction history and network-status probe
+- Balance Studio: staged simulated portfolios over REAL token identities with preview, apply, reset, discard, multiple profiles
 - App Icon Studio: 8 original launcher styles switched via activity aliases
 - Markets (Discover) with CoinGecko reference data and a clearly-labelled non-executable swap demo
-- Full unit test suite (110 tests) incl. canonical BIP39/BIP32 vectors and MockWebServer-backed parsing tests
+- 161 unit tests incl. canonical BIP39/BIP32 vectors, MockWebServer parsing tests, mainnet read-only guard tests and Compose UI tests
 - GitHub Actions CI producing a debug APK on every push/PR
 
 ## Requirements
@@ -61,8 +73,8 @@ echo "sdk.dir=/absolute/path/to/android-sdk" > local.properties
 ```
 
 Notes:
-- Unit tests run on the JVM; Robolectric is used for Room DAO tests and downloads its `android-all` runtime jar from Maven on first use. To keep runs hermetic, set the environment variable `ROBOLECTRIC_CACHE_DIR` to a writable folder (see root `build.gradle.kts`).
-- Instrumented tests (`connectedDebugAndroidTest`) are not shipped in v1.0; the roadmap includes on-device UI tests.
+- Unit tests run on the JVM; Robolectric is used for Room DAO tests, catalog repository tests and Compose UI tests. The root `build.gradle.kts` routes Robolectric's runtime downloads through the official Maven Central mirror to survive rate limits.
+- Compose UI tests use Robolectric (`testDebugUnitTest`); the app module registers a debug-only `ComponentActivity` for them (never shipped in release builds).
 
 ### Lint
 
@@ -74,35 +86,37 @@ Notes:
 
 `.github/workflows/android.yml` runs on every push/PR to `main`:
 
-1. Validates the Gradle wrapper
-2. Sets up Temurin JDK 17
-3. Caches Gradle (`gradle/actions/setup-gradle`)
-4. `./gradlew assembleDebug testDebugUnitTest --continue --stacktrace`
-5. Uploads `app-debug.apk` on success and all build/test reports on failure
+1. Object-format-tolerant checkout (SHA-1 first, SHA-256 fallback — this repository's git backend serves SHA-256)
+2. Validates the Gradle wrapper
+3. Sets up Temurin JDK 17
+4. Caches Gradle (`gradle/actions/setup-gradle`)
+5. `./gradlew --no-daemon --stacktrace assembleDebug`
+6. `./gradlew --no-daemon --stacktrace testDebugUnitTest`
+7. Uploads `app-debug.apk` on success and all build/test reports on failure
 
 The build is fully reproducible from a clean machine without Android Studio.
 
 ## Architecture
 
 ```
-app                    → navigation shell, bottom bar, launcher aliases, DI bootstrap
-core/common            → models, DataResult/AppError, formatting, routes, settings (DataStore)
-core/ui                → design system: theme, typography, components, original icon set
-core/database          → Room: wallets, accounts, encrypted seed vault, demo profiles, tx cache
+app                    → navigation shell, Scaffold + bottom bar, launcher aliases, DI bootstrap
+core/common            → models, DataResult/AppError, formatting, routes, network selection (DataStore)
+core/ui                → design system: theme, typography, components (chips, badges, cards), original icon set
+core/database          → Room: wallets, accounts, encrypted seed vault, demo profiles, tx cache, token catalog
 core/security          → BIP39 (BouncyCastle), BIP32→TRON derivation, Base58Check, Keystore cipher
-core/network           → Retrofit/OkHttp APIs (TronGrid-compatible, CoinGecko), DTOs, error mapping
-core/blockchain        → ChainAdapter abstraction + TRON adapter + unavailable-chain placeholders
+core/network           → Retrofit/OkHttp APIs (TronGrid, Tronscan catalog, CoinGecko), DTOs, mainnet guard
+core/blockchain        → ChainAdapter abstraction + TRON adapter + metadata provider + balance cache
 feature/wallet         → onboarding, create/import (word quiz), wallet management, backup education
-feature/home           → dashboard: verified balances, demo portfolio, chart, quick actions
-feature/assets         → asset list/search, detail, receive (QR), send (safely disabled)
+feature/home           → dashboard: network indicator, verified balances, demo portfolio, chart, quick actions
+feature/assets         → asset list/search, redesigned detail, receive (QR), send (safely disabled)
 feature/markets        → Discover (CoinGecko) + Swap (UI demonstration only)
 feature/activity       → verified on-chain activity with filters
-feature/settings       → appearance, language, network endpoint config, security info, about
-feature/balance-studio → simulated portfolio editor with preview/apply/reset
+feature/settings       → appearance (3 separate cards), network selection incl. mainnet read-only, security info, about
+feature/balance-studio → simulated portfolio editor over the real token catalog
 feature/icon-studio    → launcher icon variants via activity-alias switching
 ```
 
-Dependency direction is strictly downward: features → core modules; the `app` module wires navigation. Navigation routes live in `core:common` so modules never import each other's internals.
+Dependency direction is strictly downward: features → core modules; the `app` module wires navigation and binds the token catalog to the chain adapter. Navigation routes live in `core:common` so modules never import each other's internals.
 
 ### Data honesty model
 
@@ -110,58 +124,104 @@ Every displayed number carries a `DataSource`:
 
 | Source | Meaning | UI treatment |
 | --- | --- | --- |
-| `VERIFIED` | Live from the configured testnet endpoint | mint badge "Verified" |
+| `VERIFIED` | Live from the active network endpoint | mint badge "Verified" |
 | `SIMULATED` | Created in Balance Studio, local only | amber badge "Demo" |
 | `UNAVAILABLE` | Network/provider failed; nothing is fabricated | grey badge + retry |
 
-Simulated data lives in separate Room tables and separate state fields — it can never be merged into verified balances, transactions or charts.
+Token identity is labelled separately (`Verified token` / `Unverified token` pills in the catalog) — a real token identity never upgrades the simulated quantity attached to it. Simulated data lives in separate Room tables and separate state fields and can never be merged into verified balances, transactions or charts.
 
-## Security posture
+### Network model
 
-- **Testnet only.** Known mainnet hosts (`api.trongrid.io`) are rejected by `EndpointPolicy`; custom endpoints must be https and non-mainnet.
-- **Keys never leave the device.** Recovery phrases are encrypted with AES-256-GCM; the key is generated inside the Android Keystore and never exported. Cloud backup is disabled (`allowBackup=false`).
-- **No secrets in logs.** Debug HTTP logging is method+URL only (BASIC level) and only in debug builds. Seed material is never logged anywhere.
-- **Cryptography is standard, not hand-rolled.** BIP39/BIP32 use BouncyCastle primitives (HMAC-SHA512, PBKDF2, secp256k1) and platform `SecureRandom`; correctness is enforced by canonical test vectors in the test suite.
-- **Send is disabled in v1.0** on purpose: no mainnet, and testnet signing/broadcast ships only after a dedicated security review (see roadmap).
-- **Clipboard confirmation** before copying a recovery phrase.
+| Network | Endpoint | Kind | Writes |
+| --- | --- | --- | --- |
+| TRON Mainnet | `https://api.trongrid.io` | MAINNET | Impossible (UI + `MainnetGuardInterceptor`) |
+| Nile Testnet | `https://nile.trongrid.io` | TESTNET | Not implemented (Send is disabled app-wide) |
+| Shasta Testnet | `https://api.shasta.trongrid.io` | TESTNET | Not implemented (Send is disabled app-wide) |
+| Custom | user-provided https host | TESTNET only | Mainnet hosts rejected |
 
-## Feature matrix
+Each network has its own balances, token metadata, transaction cache and history. A persistent MAINNET / TESTNET indicator is shown on Home, in network settings and in the asset detail screen.
 
-### Implemented
+### The token catalog
+
+- `TronSeedCatalog` (compiled in): 48 real TRC-20 token entries (USDT, USDD, JST, SUN, BTT, WIN, USDC, TUSD, USD1, USDJ, WETH, WBTC, Wrapped TRX, Staked TRX, ...). Every contract address, symbol, name and decimal count was verified against live provider data during development; contracts are checksum-validated at insert time and by tests.
+- Dynamic layer: the app pages through the public Tronscan TRC-20 directory on refresh. Rows that fail validation (invalid contract, impossible decimals, blank/garbage names, fewer than 1,000 holders) are dropped. Dynamic rows are always flagged `Unverified` unless they match a seed entry.
+- Stablecoins: an explicit, conservative set (USDT, USDC, USDD, TUSD, USD1, USDJ, United Stables) - no prefix guessing. Stablecoin prices are never assumed to be $1; the picker shows a live reference price or lets you enter a demo price.
+- The catalog does NOT claim to contain every TRON token, only the tokens the providers return and validate.
+
+## Fixed bugs (v1.x → 2.0)
+
+1. HomeViewModel had two `init` blocks → `refresh()` ran twice at startup, doubling network calls and racing state. (Fixed: single init.)
+2. Settings Appearance: theme/language chips had no background, so the selected chip's text (`onPrimary`) rendered white-on-white in light theme. (Fixed: `NovaChip` with filled selected state.)
+3. Settings Appearance: Theme, Language and Hide-balances controls were crammed into one card with 14dp gaps. (Fixed: three separate cards with labels, hints and proper spacing.)
+4. Bottom bar: fixed 68dp item width × 5 overflowed on 360dp screens and the animated indicator drifted because `Arrangement.SpaceBetween` does not guarantee 68dp pitch. (Fixed: equal `weight(1f)` items with per-item selection pill - correct at every width.)
+5. Bottom bar: items could hide behind system navigation (bar padding was applied, content padding wasn't) and pushed screens showed inconsistent insets. (Fixed: `Scaffold` owns the insets once; screens no longer double-pad.)
+6. Screen content scrolled under the floating bottom bar (32dp bottom padding vs. ~104dp bar footprint). (Fixed via Scaffold content padding.)
+7. Transaction cache was keyed by address only → cached history leaked between Nile/Shasta/mainnet. (Fixed: `(networkId, address)` key + migration; in-memory balance cache is network-scoped and cleared on switch.)
+8. TRC-20 balances showed as "TRC-20" with raw amounts when the token had no recent transfer history, because metadata was only learned from transfer payloads. (Fixed: `TokenMetadataProvider` backed by the verified catalog.)
+9. AssetDetailViewModel fetched balances twice in `init`. (Fixed: single fetch.)
+10. Balance Studio edits were keyed by symbol → duplicate-symbol tokens collided. (Fixed: keyed by contract.)
+11. Balance Studio's staged total was computed from the pre-patch list → the preview total lagged one edit behind. (Fixed: total computed from the patched list; regression-tested.)
+12. Portfolio rename/delete existed in the DAO but had no UI. (Fixed: rename + delete with confirmation in Balance Studio.)
+13. Adding a catalog token staged it with an empty price, so totals showed $0 and the "adding an asset doesn't show a balance" report. (Fixed: reference price prefill, clearly labelled; quantity starts at 0 and totals update immediately.)
+14. Custom endpoints could smuggle mainnet hosts. (Fixed: `resolveNetwork` refuses mainnet hosts for custom configs and falls back to Nile.)
+15. App start blocked on DataStore via `runBlocking` to resolve the endpoint. (Fixed: non-blocking default + async update via `ActiveNetworkRef`.)
+16. Duplicate/malformed TRC-20 entries from providers could render garbage rows. (Fixed: structural contract validation drops malformed entries.)
+17. Missing `localeConfig`/`dataExtractionRules` in the manifest. (Fixed: per-app language integration + explicit no-backup rules for Android 12+.)
+
+## Implemented features
 
 - Create wallet (12 or 24 words) with backup education and verification quiz
-- Import testnet recovery phrase with checksum validation and explicit "this is not a real wallet" acknowledgement
+- Import recovery phrase with checksum validation and explicit acknowledgement
 - Multiple wallet profiles, rename, delete, account derivation (`m/44'/195'/account'/0/index`)
-- Backup education screen with press-and-hold reveal and backed-up flag
-- TRON Nile/Shasta: live TRX balance, TRC-20 balances, token metadata, confirmed transaction history (native + TRC-20), network probe with latency and block height
-- Configurable endpoint (presets + custom https testnet host), live status probe in Settings
-- Home dashboard: verified balance card, USD reference value (clearly labelled), hide/show balances, reference price chart, asset list, recent activity, network pill
-- Assets: searchable list across verified + demo, asset detail with per-asset history
-- Receive: QR (ZXing), copy with confirmation, testnet warning
-- Discover: CoinGecko markets with sparklines, search, cached-at labelling, honest 429 handling
+- TRON Mainnet (read-only), Nile and Shasta: live TRX balance, TRC-20 balances, token metadata, confirmed transaction history (native + TRC-20), network probe with latency and block height
+- Balance Studio: real-token catalog (seed + dynamic refresh, search, categories, pagination), multiple demo profiles, staged editing, reference-price prefill, preview/apply/reset/discard, rename/delete with confirmation
+- Asset detail: identity card (network, contract, decimals, verified status), verified balance with reference value, separated simulated card, per-asset history
+- Receive: QR (ZXing), copy with confirmation, network awareness
+- Discover: CoinGecko markets with sparklines, search, cached-at labelling
 - Swap: demonstration UI with reference-rate quotes, explicitly non-executable
 - Activity: filterable verified transaction list, empty/error states
-- Balance Studio: multiple demo profiles, fictional asset catalog, staged editing, preview total, apply/reset/discard
-- App Icon Studio: 8 original icon styles (incl. a clearly-labelled inspired-style shield), preview, apply, restore default
-- Settings: theme (system/light/dark), language (system/English), hide balances, network config, security info, about with licenses
-- Design system: dark/light themes, skeletons, shimmer, animated balance transitions, animated bottom bar with haptics, custom Canvas charts, empty/error states
+- App Icon Studio: 8 original icon styles
+- Settings: theme (system/light/dark), language (system/English), hide balances, network selection with MAINNET/TESTNET indicators, security info, about with licenses
 
-### Not implemented (with reasons)
+## Known limitations
 
-- **Mainnet support / transactions** — intentionally out of scope for v1.0.
-- **Sending funds (signing + broadcast)** — planned for v1.1 behind a security review; the Send screen documents the plan instead of faking it.
-- **Token swaps execution** — UI demonstration only.
-- **Ethereum / BNB Chain / Polygon / Solana adapters** — the `ChainAdapter` abstraction and `UnavailableChainAdapter` placeholders are in place; each chain needs an address codec, RPC layer and its own review.
-- **Custom user-image launcher icons** — Android switches icons via pre-declared activity aliases; arbitrary runtime bitmaps are not supported by the platform. Color/style variants are the supported customisation.
-- **Biometric unlock** — planned; Keystore cipher already leaves room for auth-bound keys.
-- **More languages** — strings are centralized per module; System/English shipped in v1.0.
-- **Fiat on-ramp, price alerts, address book, Watch-only wallets, hardware wallets** — future work.
+- **Transfers are not executable on any network.** Send is an inactive preview that documents the plan. There is no signing, no broadcasting and no key export anywhere in the codebase.
+- **Mainnet is read-only by design.** Balances, tokens and history are viewable; nothing can ever be moved.
+- **The catalog is not exhaustive.** It covers the verified seed set plus whatever the Tronscan directory returns after spam filtering.
+- **Reference prices are market data, not quotes.** Balance Studio values are simulated regardless.
+- **Robolectric Compose tests** cover structure and interaction logic, not pixel-perfect rendering; visual verification should be done on devices.
+- **Instrumented tests** (`connectedDebugAndroidTest`) are not shipped; on-device UI automation is future work.
+- **No biometric unlock yet** (planned; the Keystore layer already leaves room for auth-bound keys).
+- **Other chains** (Ethereum, BNB Chain, Polygon, Solana) are declared with honest "unavailable" adapters.
+- **No fiat on-ramp, price alerts, address book, watch-only wallets or hardware wallet support.**
+- **Not independently security-audited.** The security model is documented honestly in-app and here; treat it accordingly.
+
+## Test results
+
+`./gradlew testDebugUnitTest` — **161 tests, 0 failures, 0 skipped**:
+
+| Module | Tests | Coverage focus |
+| --- | --- | --- |
+| core:network | 24 | DTO parsing (live fixtures), error mapping, mainnet guard, markets repository |
+| core:database | 21 | Wallet/demo DAOs, tx-cache network isolation, token catalog repository (seed, dedup, spam filter, stablecoins, offline) |
+| core:common | 20 | Formatting, portfolio math, routes, endpoint policy, network presets |
+| balance-studio | 20 | ViewModel lifecycle, catalog picker UI, seed catalog integrity, portfolio math |
+| core:security | 15 | BIP39/BIP32 canonical vectors, address validation |
+| core:blockchain | 16 | TRON adapter mapping, metadata resolution, malformed data handling |
+| feature:settings | 9 | Network policies, Settings screen UI (sections, persistence, controls) |
+| feature:wallet | 9 | Create/import flows, mnemonic input validation |
+| app | 7 | Bottom bar consistency + bottom bar UI (5 destinations, routing) |
+| feature:assets | 7 | Send input validation |
+| feature:icon-studio | 6 | Icon alias registry |
+| feature:markets | 5 | Discover state, swap quotes |
+| feature:home | 2 | Verified/demo separation invariants |
 
 ## Project layout notes
 
 - UI strings live in each feature module's `res/values/strings.xml`; shared design-system strings live in `core:ui`.
-- The official BIP39 English wordlist (`src/main/res/raw/bip39_english.txt` in `core:security`) is checksum-verified by tests against canonical vectors.
+- The official BIP39 English wordlist (`core:security/src/main/res/raw/bip39_english.txt`) is checksum-verified by tests against canonical vectors.
 - Ground-truth crypto vectors were produced by an independent Python implementation (`pycryptodome` + `ecdsa`) and cross-checked against the canonical BIP32 test vector 1.
+- The seed token catalog is generated (scripted) from live provider data; regeneration scripts are NOT part of the app to keep the codebase lean — provenance is documented in `TronSeedCatalog.kt`.
 
 ## License
 
@@ -169,4 +229,4 @@ MIT — see [LICENSE](LICENSE).
 
 ## Disclaimer
 
-NovaVault is an educational testnet application. Testnet coins have no value. Nothing here is financial advice. All artwork is original; NovaVault is not affiliated with any other wallet application.
+NovaVault is an educational demo application. Testnet coins have no value, mainnet data is informational only, and Balance Studio values are simulated. Nothing here is financial advice. This application has not been independently security-audited. All artwork is original; NovaVault is not affiliated with any other wallet application.

@@ -1,7 +1,6 @@
 package com.novavault.wallet.feature.settings.network
 
 import com.novavault.wallet.feature.settings.R
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,8 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,19 +21,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.novavault.wallet.core.common.settings.TronEndpoint
+import com.novavault.wallet.core.common.settings.NetworkKind
+import com.novavault.wallet.core.common.settings.TronNetwork
 import com.novavault.wallet.core.ui.R as UiR
+import com.novavault.wallet.core.ui.components.IdentityPill
 import com.novavault.wallet.core.ui.components.NovaCard
 import com.novavault.wallet.core.ui.components.PrimaryButton
 import com.novavault.wallet.core.ui.components.SecondaryButton
 import com.novavault.wallet.core.ui.components.StatusPill
 import com.novavault.wallet.core.ui.components.WarningBanner
+import com.novavault.wallet.feature.settings.SettingsBottomBarSpace
 
 @Composable
 fun NetworkSettingsScreen(
@@ -56,26 +59,54 @@ fun NetworkSettingsScreen(
             Text(stringResource(R.string.network_title), style = MaterialTheme.typography.headlineMedium)
         }
         Spacer(Modifier.height(8.dp))
-        WarningBanner(
-            severity = com.novavault.wallet.core.ui.components.BannerSeverity.WARNING,
-            title = stringResource(R.string.network_testnet_only_title),
-            message = stringResource(R.string.network_testnet_only_body),
+        Text(
+            stringResource(R.string.network_intro_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
 
         Text(stringResource(R.string.network_endpoint_section), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        TronEndpoint.presets.forEach { endpoint ->
-            val selected = state.selectedEndpointId == endpoint.id
+        TronNetwork.presets.forEach { network ->
+            val selected = state.selectedNetworkId == network.id
             NovaCard(
                 modifier = Modifier.padding(vertical = 4.dp),
-                onClick = { viewModel.selectEndpoint(endpoint.id) },
+                onClick = { viewModel.selectNetwork(network.id) },
                 contentPadding = 16.dp,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(endpoint.label, style = MaterialTheme.typography.titleMedium)
-                        Text(endpoint.baseUrl, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(network.label, style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.width(8.dp))
+                            IdentityPill(
+                                text = stringResource(
+                                    if (network.kind == NetworkKind.MAINNET) R.string.network_read_only_badge else R.string.network_testnet_badge,
+                                ),
+                                color = if (network.kind == NetworkKind.MAINNET) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.tertiary
+                                },
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            network.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            network.baseUrl,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     if (selected) {
                         StatusPill(label = stringResource(R.string.network_selected), isReachable = true)
@@ -93,11 +124,13 @@ fun NetworkSettingsScreen(
             label = { Text(stringResource(R.string.network_custom_hint)) },
             singleLine = true,
             isError = state.customUrlError != null,
+            supportingText = {
+                state.customUrlError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
         )
-        state.customUrlError?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
         Spacer(Modifier.height(8.dp))
         SecondaryButton(
             text = stringResource(R.string.network_custom_save),
@@ -115,7 +148,11 @@ fun NetworkSettingsScreen(
                     state.probing -> Text(stringResource(R.string.network_probing), style = MaterialTheme.typography.bodyLarge)
                     status != null -> {
                         StatusPill(
-                            label = if (status.isReachable) stringResource(R.string.network_reachable) else stringResource(R.string.network_unreachable),
+                            label = if (status.isReachable) {
+                                stringResource(R.string.network_reachable)
+                            } else {
+                                stringResource(R.string.network_unreachable)
+                            },
                             isReachable = status.isReachable,
                         )
                         Spacer(Modifier.height(8.dp))
@@ -127,7 +164,7 @@ fun NetworkSettingsScreen(
                         }
                     }
                     state.statusError != null -> Text(
-                        state.statusError ?: "Unknown error.",
+                        state.statusError ?: "",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -142,6 +179,6 @@ fun NetworkSettingsScreen(
                 )
             }
         }
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(SettingsBottomBarSpace))
     }
 }

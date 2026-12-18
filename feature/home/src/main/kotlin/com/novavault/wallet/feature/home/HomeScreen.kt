@@ -77,9 +77,12 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 108.dp),
     ) {
         item { Header(state) }
+        if (state.isMainnet) {
+            item { MainnetBanner() }
+        }
         item {
             BalanceHero(
                 amountText = state.verifiedTotalText,
@@ -237,6 +240,16 @@ fun HomeScreen(
             )
         }
     }
+}
+
+@Composable
+private fun MainnetBanner() {
+    com.novavault.wallet.core.ui.components.WarningBanner(
+        severity = com.novavault.wallet.core.ui.components.BannerSeverity.WARNING,
+        title = "TRON Mainnet - READ ONLY",
+        message = "You are viewing live mainnet data. Balances and history are real; transfers, signing and broadcasting are disabled in NovaVault.",
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+    )
 }
 
 @Composable
@@ -412,8 +425,13 @@ private fun DemoAssetsPreview(state: HomeUiState, onOpenBalanceStudio: () -> Uni
                 symbol = asset.symbol,
                 name = asset.name,
                 glyph = asset.glyph,
+                imageUrl = asset.logoUrl,
                 amountText = Format.amount(asset.amount),
-                subText = stringResource(R.string.home_demo_asset_sub),
+                subText = if (asset.isRealToken) {
+                    stringResource(R.string.home_demo_real_token_sub)
+                } else {
+                    stringResource(R.string.home_demo_asset_sub)
+                },
                 source = DataSource.SIMULATED,
                 onClick = onOpenBalanceStudio,
             )
@@ -438,6 +456,7 @@ private fun AssetRow(
     subText: String,
     source: DataSource,
     onClick: () -> Unit,
+    imageUrl: String? = null,
 ) {
     NovaCard(
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
@@ -445,7 +464,7 @@ private fun AssetRow(
         contentPadding = 14.dp,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TokenAvatar(symbol = symbol, glyph = glyph, size = 40.dp)
+            TokenAvatar(symbol = symbol, glyph = glyph, size = 40.dp, imageUrl = imageUrl)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(symbol, style = MaterialTheme.typography.titleMedium)

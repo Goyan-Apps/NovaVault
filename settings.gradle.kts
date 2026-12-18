@@ -7,8 +7,9 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
+        // Official Maven Central mirror first: same artifacts, kinder rate limits.
+        maven("https://maven-central.storage-download.googleapis.com/maven2")
         mavenCentral()
-        maven("https://maven-central.storage-download.googleapis.com/maven2") // official Maven Central mirror fallback
         gradlePluginPortal()
     }
 }
@@ -16,8 +17,8 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        maven("https://maven-central.storage-download.googleapis.com/maven2")
         mavenCentral()
-        maven("https://maven-central.storage-download.googleapis.com/maven2") // official Maven Central mirror fallback
     }
 }
 

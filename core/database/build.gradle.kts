@@ -33,7 +33,8 @@ android {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:security"))
-    implementation(project(":core:security"))
+    implementation(project(":core:network"))
+    implementation(project(":core:blockchain"))
     implementation(libs.androidx.core.ktx)
     api(libs.room.runtime)
     api(libs.room.ktx)
@@ -47,4 +48,6 @@ dependencies {
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.room.ktx)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.serialization.json)
 }

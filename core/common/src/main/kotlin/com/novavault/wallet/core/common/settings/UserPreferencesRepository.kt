@@ -9,7 +9,10 @@ interface UserPreferencesRepository {
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setLanguage(language: LanguageOption)
     suspend fun setHideBalances(hidden: Boolean)
-    suspend fun setEndpoint(id: String, customUrl: String?)
+
+    /** Selects the active TRON network. Custom URLs are testnet-only. */
+    suspend fun setNetwork(id: String, customUrl: String?)
+
     suspend fun setIconAliasKey(key: String)
     suspend fun setActiveWalletId(walletId: Long?)
 }

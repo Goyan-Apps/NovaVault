@@ -14,7 +14,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import com.novavault.wallet.core.common.error.AppError
 import com.novavault.wallet.core.common.error.DataResult
-import com.novavault.wallet.core.network.api.MarketsApi
+import com.novavault.wallet.core.network.api.MarketDataApi
 
 /** Exercises MarketsRepository end-to-end over a local HTTP server. */
 class MarketsRepositoryTest {
@@ -31,7 +31,7 @@ class MarketsRepositoryTest {
             .baseUrl(server.url("/"))
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
-            .create(MarketsApi::class.java)
+            .create(MarketDataApi::class.java)
         repository = MarketsRepository(api)
     }
 

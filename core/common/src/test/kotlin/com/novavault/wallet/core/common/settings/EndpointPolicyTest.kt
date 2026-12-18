@@ -8,7 +8,7 @@ import org.junit.Test
 class EndpointPolicyTest {
 
     @Test
-    fun `known mainnet host is rejected`() {
+    fun `known mainnet host is detected`() {
         assertTrue(EndpointPolicy.isKnownMainnet("https://api.trongrid.io/v1/accounts"))
         assertFalse(EndpointPolicy.isKnownMainnet("https://nile.trongrid.io/v1/accounts"))
         assertFalse(EndpointPolicy.isKnownMainnet("https://api.shasta.trongrid.io"))
@@ -30,13 +30,46 @@ class EndpointPolicyTest {
     }
 
     @Test
-    fun `resolve endpoint falls back to nile for invalid custom`() {
-        val prefs = UserPreferences(endpointId = TronEndpoint.CUSTOM_ID, customEndpointUrl = "http://bad")
-        assertEquals(TronEndpoint.NILE.baseUrl, prefs.resolveEndpoint().baseUrl)
+    fun `presets cover mainnet and both testnets`() {
+        assertEquals(
+            listOf(TronNetwork.MAINNET_ID, TronNetwork.NILE_ID, TronNetwork.SHASTA_ID),
+            TronNetwork.presets.map { it.id },
+        )
+    }
 
-        val validCustom = UserPreferences(endpointId = TronEndpoint.CUSTOM_ID, customEndpointUrl = "https://my-node.example:8090/")
-        assertEquals("https://my-node.example:8090", validCustom.resolveEndpoint().baseUrl)
+    @Test
+    fun `mainnet preset is strictly read only`() {
+        assertTrue(TronNetwork.MAINNET.readOnly)
+        assertTrue(TronNetwork.MAINNET.isMainnet)
+        assertFalse(TronNetwork.NILE.readOnly)
+        assertFalse(TronNetwork.SHASTA.readOnly)
+    }
 
-        assertEquals(TronEndpoint.SHASTA.baseUrl, UserPreferences(endpointId = "shasta").resolveEndpoint().baseUrl)
+    @Test
+    fun `resolve network falls back to nile for invalid custom`() {
+        val prefs = UserPreferences(networkId = TronNetwork.CUSTOM_ID, customEndpointUrl = "http://bad")
+        assertEquals(TronNetwork.NILE.baseUrl, prefs.resolveNetwork().baseUrl)
+
+        val validCustom = UserPreferences(networkId = TronNetwork.CUSTOM_ID, customEndpointUrl = "https://my-node.example:8090/")
+        assertEquals("https://my-node.example:8090", validCustom.resolveNetwork().baseUrl)
+        assertFalse(validCustom.resolveNetwork().isMainnet)
+
+        assertEquals(TronNetwork.SHASTA.baseUrl, UserPreferences(networkId = "shasta").resolveNetwork().baseUrl)
+    }
+
+    @Test
+    fun `mainnet host cannot be smuggled in as custom endpoint`() {
+        val prefs = UserPreferences(
+            networkId = TronNetwork.CUSTOM_ID,
+            customEndpointUrl = "https://api.trongrid.io",
+        )
+        // resolveNetwork must refuse and fall back to the safe testnet default
+        assertEquals(TronNetwork.NILE.baseUrl, prefs.resolveNetwork().baseUrl)
+    }
+
+    @Test
+    fun `legacy endpoint ids still resolve`() {
+        // installs from v1 stored "nile"/"shasta" in the same key
+        assertEquals(TronNetwork.NILE.baseUrl, UserPreferences(networkId = "nile").resolveNetwork().baseUrl)
     }
 }

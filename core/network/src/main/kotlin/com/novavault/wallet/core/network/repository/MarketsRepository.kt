@@ -2,7 +2,7 @@ package com.novavault.wallet.core.network.repository
 
 import com.novavault.wallet.core.common.error.AppError
 import com.novavault.wallet.core.common.error.DataResult
-import com.novavault.wallet.core.network.api.MarketsApi
+import com.novavault.wallet.core.network.api.MarketDataApi
 import com.novavault.wallet.core.network.error.toAppError
 import com.novavault.wallet.core.network.model.CoinMarket
 import javax.inject.Inject
@@ -14,7 +14,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class MarketsRepository @Inject constructor(
-    private val api: MarketsApi,
+    private val api: MarketDataApi,
 ) {
     private var cachedMarkets: List<CoinMarket>? = null
     private var cachedAt: Long = 0

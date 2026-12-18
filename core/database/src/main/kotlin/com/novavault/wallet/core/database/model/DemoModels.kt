@@ -13,4 +13,10 @@ data class DemoAssetDisplay(
     val glyph: String,
     val chainId: String,
     val contractAddress: String?,
-)
+    val decimals: Int = 6,
+    val priceIsReference: Boolean = false,
+    val logoUrl: String? = null,
+) {
+    /** True when the token identity comes from the real TRON catalog. */
+    val isRealToken: Boolean get() = !contractAddress.isNullOrBlank()
+}

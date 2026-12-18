@@ -37,7 +37,8 @@ import java.io.IOException
 class TronChainAdapterTest {
 
     private val api = FakeTronApi()
-    private val adapter = TronChainAdapter(api)
+    private val metadata = MutableMetadataProvider()
+    private val adapter = TronChainAdapter(api, metadata)
 
     private val addr = "TKAaLkf6PEz2e4opn1pZcWHXUNBG14CLga"
     private val addrHex = "4164df856060f4bd08e08130d52497cb1c1b24bf4c"
@@ -106,12 +107,16 @@ class TronChainAdapterTest {
 
     @Test
     fun unknownTokenKeepsRawAmountWithoutInventingDecimals() = runTest {
+        // A structurally valid TRON address that no metadata source knows.
+        val unknownContract = com.novavault.wallet.core.security.crypto.Base58Check.encode(
+            ByteArray(21) { i -> if (i == 0) 0x41 else (0x10 + i).toByte() },
+        )
         api.accountResponse = TronAccountEnvelope(
             data = listOf(
                 TronAccount(
                     address = addrHex,
                     balance = 0,
-                    trc20 = listOf(mapOf("TXYZunknowncontract0000000000000000000" to "123456")),
+                    trc20 = listOf(mapOf(unknownContract to "123456")),
                 ),
             ),
             success = true,
@@ -122,6 +127,49 @@ class TronChainAdapterTest {
         assertTrue(!token.decimalsKnown)
         assertEquals("123456", token.rawAmount)
         assertEquals("TRC-20", token.asset.symbol)
+    }
+
+    @Test
+    fun catalogMetadataResolvesBalancesWithoutTransferHistory() = runTest {
+        // USDT balance on-chain, but NO trc20 transfer history to learn decimals from.
+        api.accountResponse = TronAccountEnvelope(
+            data = listOf(
+                TronAccount(
+                    address = addrHex,
+                    balance = 0,
+                    trc20 = listOf(mapOf("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" to "25000000")),
+                ),
+            ),
+            success = true,
+        )
+        metadata.map["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"] = TokenMetadataProvider.TokenMetadata(
+            contract = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+            symbol = "USDT",
+            name = "Tether USD",
+            decimals = 6,
+        )
+        val balances = (adapter.getBalances(addr) as DataResult.Success).data
+        val usdt = balances[1]
+        assertEquals("USDT", usdt.asset.symbol)
+        assertEquals("Tether USD", usdt.asset.name)
+        assertTrue(usdt.decimalsKnown)
+        assertEquals(0, usdt.normalizedAmount.compareTo(java.math.BigDecimal("25")))
+    }
+
+    @Test
+    fun malformedContractEntriesAreDropped() = runTest {
+        api.accountResponse = TronAccountEnvelope(
+            data = listOf(
+                TronAccount(
+                    address = addrHex,
+                    balance = 0,
+                    trc20 = listOf(mapOf("not-a-valid-address" to "100")),
+                ),
+            ),
+            success = true,
+        )
+        val balances = (adapter.getBalances(addr) as DataResult.Success).data
+        assertEquals(1, balances.size) // native only
     }
 
     @Test
@@ -255,5 +303,16 @@ class TronChainAdapterTest {
             throwIfStaged()
             return nowBlockResponse
         }
+
+        override suspend fun nodeInfo(): com.novavault.wallet.core.network.dto.TronNodeInfo {
+            throwIfStaged()
+            return com.novavault.wallet.core.network.dto.TronNodeInfo()
+        }
+    }
+
+    /** Metadata provider stub controllable per test. */
+    private class MutableMetadataProvider : TokenMetadataProvider {
+        val map = mutableMapOf<String, TokenMetadataProvider.TokenMetadata>()
+        override suspend fun metadataForContract(contract: String): TokenMetadataProvider.TokenMetadata? = map[contract]
     }
 }
