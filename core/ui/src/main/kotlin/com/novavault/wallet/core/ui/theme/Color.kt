@@ -3,10 +3,20 @@ package com.novavault.wallet.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * NovaVault palette. Deep navy surfaces with azure/violet accents; mint marks
- * verified blockchain data, amber marks simulated demo data.
+ * NovaVault palette. Trust-style light surfaces with a vivid blue accent;
+ * green marks positive/verified data, amber marks simulated demo data.
  */
 object NovaColors {
+
+    // ---- Trust-style brand palette (light theme primary look) ----
+    val TrustBlue = Color(0xFF3B49FF)
+    val TrustBlueDark = Color(0xFF2F3BD6)
+    val TrustGreen = Color(0xFF17A45C)
+    val TrustRed = Color(0xFFE0383C)
+    val Gray100 = Color(0xFFF3F5F9)
+    val Gray150 = Color(0xFFF0F2F6)
+    val Gray200 = Color(0xFFE9ECF2)
+    val GrayTextSecondary = Color(0xFF71778F)
     // Dark surfaces
     val Navy900 = Color(0xFF0A0F1E)
     val Navy850 = Color(0xFF0D1526)
@@ -33,16 +43,16 @@ object NovaColors {
     val TextTertiaryDark = Color(0xFF66748F)
     val OutlineDark = Color(0xFF263248)
 
-    // Light theme
-    val LightBackground = Color(0xFFF6F8FC)
+    // Light theme (Trust-style: white background, soft gray containers)
+    val LightBackground = Color(0xFFFFFFFF)
     val LightSurface = Color(0xFFFFFFFF)
-    val LightSurfaceVariant = Color(0xFFEDF1F9)
-    val LightPrimary = Color(0xFF2750C8)
-    val LightSecondary = Color(0xFF6D28D9)
-    val LightTertiary = Color(0xFF0E9F6E)
-    val LightTextPrimary = Color(0xFF0B1220)
-    val LightTextSecondary = Color(0xFF4A5875)
-    val LightOutline = Color(0xFFD8DFEC)
+    val LightSurfaceVariant = Color(0xFFF3F5F9)
+    val LightPrimary = TrustBlue
+    val LightSecondary = Color(0xFF0B111E)
+    val LightTertiary = TrustGreen
+    val LightTextPrimary = Color(0xFF0B111E)
+    val LightTextSecondary = Color(0xFF71778F)
+    val LightOutline = Color(0xFFE9ECF2)
 
     // Data source tints (identical semantics in both themes)
     val VerifiedTint = Color(0xFF22D3A7)

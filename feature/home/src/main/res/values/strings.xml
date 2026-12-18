@@ -6,6 +6,10 @@
     <string name="home_receive">Receive</string>
     <string name="home_send">Send</string>
     <string name="home_assets">Assets</string>
+    <string name="home_tokens">Tokens</string>
+    <string name="home_swap">Swap</string>
+    <string name="home_balances_hidden">Balances are hidden</string>
+    <string name="home_hero_trx_sub">≈ %1$s TRX (mainnet market reference - testnet TRX has no value)</string>
     <string name="home_demo_section">Demo portfolio (simulated)</string>
     <string name="home_open_studio">Balance Studio</string>
     <string name="home_demo_empty_title">No demo assets yet</string>

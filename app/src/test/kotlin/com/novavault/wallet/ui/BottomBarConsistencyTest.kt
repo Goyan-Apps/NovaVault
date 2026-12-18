@@ -8,18 +8,26 @@ import org.junit.Test
 class BottomBarConsistencyTest {
 
     @Test
-    fun bottomBarMatchesTopLevelRoutes() {
-        assertEquals(Routes.topLevel.size, BOTTOM_DESTINATIONS.size)
-        assertEquals(Routes.topLevel, BOTTOM_DESTINATIONS.map { it.route })
+    fun pillBarMatchesBottomBarRoutes() {
+        assertEquals(Routes.bottomBarRoutes, BOTTOM_PILL_DESTINATIONS.map { it.route })
+        // Activity and Settings are still top-level destinations, opened from
+        // the home header instead of the pill (Trust-style navigation).
+        assertEquals(Routes.topLevel, Routes.bottomBarRoutes + listOf(Routes.ACTIVITY, Routes.SETTINGS))
     }
 
     @Test
-    fun everyDestinationHasIconAndLabel() {
-        assertTrue(BOTTOM_DESTINATIONS.all { it.iconRes != 0 && it.labelRes != 0 })
+    fun searchOpensAssetsList() {
+        assertEquals(Routes.ASSETS_LIST, BOTTOM_SEARCH_ROUTE)
+    }
+
+    @Test
+    fun everyPillDestinationHasIconAndLabel() {
+        assertTrue(BOTTOM_PILL_DESTINATIONS.all { it.iconRes != 0 && it.labelRes != 0 })
     }
 
     @Test
     fun routesAreUnique() {
-        assertEquals(BOTTOM_DESTINATIONS.size, BOTTOM_DESTINATIONS.map { it.route }.toSet().size)
+        val all = BOTTOM_PILL_DESTINATIONS.map { it.route } + BOTTOM_SEARCH_ROUTE
+        assertEquals(all.size, all.toSet().size)
     }
 }

@@ -36,7 +36,6 @@ import com.novavault.wallet.core.ui.components.PrimaryButton
 import com.novavault.wallet.core.ui.components.SecondaryButton
 import com.novavault.wallet.core.ui.components.StatusPill
 import com.novavault.wallet.core.ui.components.WarningBanner
-import com.novavault.wallet.feature.settings.SettingsBottomBarSpace
 
 @Composable
 fun NetworkSettingsScreen(
@@ -179,6 +178,6 @@ fun NetworkSettingsScreen(
                 )
             }
         }
-        Spacer(Modifier.height(SettingsBottomBarSpace))
+        Spacer(Modifier.height(32.dp))
     }
 }

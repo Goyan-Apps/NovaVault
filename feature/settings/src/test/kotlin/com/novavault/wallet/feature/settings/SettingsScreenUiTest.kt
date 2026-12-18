@@ -18,7 +18,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -33,8 +32,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Settings screen UI: the Appearance section must show three clearly separated
- * controls (Theme / Language / Hide balances) and changes must stick.
+ * Preferences screen UI: Theme / Language / Hide balances each live on their
+ * own clearly labelled row, and changes must stick.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -73,13 +72,9 @@ class SettingsScreenUiTest {
     private fun setContent() {
         composeRule.setContent {
             NovaVaultTheme {
-                SettingsScreen(
-                    onOpenWallets = {},
+                PreferencesScreen(
+                    onBack = {},
                     onOpenNetwork = {},
-                    onOpenSecurity = {},
-                    onOpenAbout = {},
-                    onOpenBalanceStudio = {},
-                    onOpenIconStudio = {},
                     viewModel = SettingsViewModel(prefs, AppInfo("2.0.0", "debug")),
                 )
             }
@@ -87,23 +82,28 @@ class SettingsScreenUiTest {
         composeRule.waitForIdle()
     }
 
+    private fun res() = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+
     @Test
-    fun appearanceSectionsAreSeparateAndLabelled() {
+    fun preferenceRowsAreSeparateAndLabelled() {
         setContent()
-        val res = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val res = res()
         listOf(
             R.string.settings_theme,
             R.string.settings_language,
             R.string.settings_hide_balances,
         ).forEach { key ->
-            composeRule.onNodeWithText(res.getString(key)).assertExists()
+            composeRule.onNodeWithText(res.getString(key)).assertIsDisplayed()
         }
     }
 
     @Test
     fun selectingDarkThemePersists() {
         setContent()
-        val res = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val res = res()
+        // open the theme dialog, then choose Dark
+        composeRule.onNodeWithText(res.getString(R.string.settings_theme)).performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(res.getString(R.string.settings_theme_dark)).performClick()
         composeRule.waitForIdle()
         assertEquals(ThemeMode.DARK, prefs.state.value.themeMode)
@@ -112,27 +112,35 @@ class SettingsScreenUiTest {
     @Test
     fun selectingLanguagePersists() {
         setContent()
-        val res = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val res = res()
+        composeRule.onNodeWithText(res.getString(R.string.settings_language)).performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(res.getString(R.string.settings_lang_english)).performClick()
         composeRule.waitForIdle()
         assertEquals(LanguageOption.ENGLISH, prefs.state.value.language)
     }
 
     @Test
-    fun eachControlAppearsExactlyOnceInItsOwnSection() {
+    fun hideBalancesTogglePersists() {
         setContent()
-        val res = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        // One chip per option, one label per section - the old design crammed
-        // everything into one card and rendered selected chips invisible.
-        // "System" legitimately appears twice: once for theme, once for language.
+        val res = res()
+        composeRule.onNodeWithText(res.getString(R.string.settings_hide_balances)).performClick()
+        composeRule.waitForIdle()
+        assertEquals(true, prefs.state.value.hideBalances)
+        composeRule.onNodeWithText(res.getString(R.string.settings_hide_balances)).performClick()
+        composeRule.waitForIdle()
+        assertEquals(false, prefs.state.value.hideBalances)
+    }
+
+    @Test
+    fun eachRowTitleAppearsExactlyOnce() {
+        setContent()
+        val res = res()
         listOf(
-            res.getString(R.string.settings_theme_system) to 2, // theme + language
-            res.getString(R.string.settings_theme_light) to 1,
-            res.getString(R.string.settings_theme_dark) to 1,
-            res.getString(R.string.settings_lang_english) to 1,
             res.getString(R.string.settings_theme) to 1,
             res.getString(R.string.settings_language) to 1,
             res.getString(R.string.settings_hide_balances) to 1,
+            res.getString(R.string.preferences_title) to 1,
         ).forEach { (text, expected) ->
             composeRule.onAllNodesWithText(text).assertCountEquals(expected)
         }

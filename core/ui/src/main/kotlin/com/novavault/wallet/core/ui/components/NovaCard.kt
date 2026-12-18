@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.dp
 fun NovaCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 18.dp,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color? = MaterialTheme.colorScheme.outlineVariant,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    borderColor: Color? = null,
     gradient: Brush? = null,
     onClick: (() -> Unit)? = null,
     contentPadding: Dp = 0.dp,

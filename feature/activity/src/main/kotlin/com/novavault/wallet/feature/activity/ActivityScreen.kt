@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,8 +33,10 @@ import com.novavault.wallet.core.common.model.TxDirection
 import com.novavault.wallet.core.common.util.Format
 import com.novavault.wallet.core.ui.R as UiR
 import com.novavault.wallet.core.ui.components.EmptyState
+import com.novavault.wallet.core.ui.components.CircleIconButton
 import com.novavault.wallet.core.ui.components.ErrorState
 import com.novavault.wallet.core.ui.components.NovaCard
+import com.novavault.wallet.core.ui.components.ScreenHeader
 import com.novavault.wallet.core.ui.components.SkeletonList
 import com.novavault.wallet.core.ui.components.SourceBadge
 import com.novavault.wallet.core.common.model.DataSource
@@ -41,26 +44,28 @@ import com.novavault.wallet.core.ui.theme.NovaColors
 
 @Composable
 fun ActivityScreen(
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: ActivityViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(modifier = modifier.fillMaxSize()) {
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.activity_title), style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    stringResource(R.string.activity_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+    ) {
+        ScreenHeader(
+            title = stringResource(R.string.activity_title),
+            onBack = onBack,
+            rightAction = {
+                CircleIconButton(
+                    iconRes = UiR.drawable.ic_refresh,
+                    contentDescription = stringResource(R.string.activity_refresh),
+                    onClick = { viewModel.refresh() },
                 )
-            }
-            IconButton(onClick = { viewModel.refresh() }) {
-                Icon(painterResource(UiR.drawable.ic_refresh), contentDescription = stringResource(R.string.activity_refresh))
-            }
-        }
-        Spacer(Modifier.height(10.dp))
+            },
+        )
+        Spacer(Modifier.height(4.dp))
         Row(modifier = Modifier.padding(horizontal = 20.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
             ActivityUiState.Filter.entries.forEach { filter ->
                 val selected = state.filter == filter
@@ -91,7 +96,7 @@ fun ActivityScreen(
             else -> LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
                 items(state.txs, key = { it.id }) { tx ->
                     NovaCard(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         contentPadding = 14.dp,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -105,8 +110,8 @@ fun ActivityScreen(
                                 ),
                                 contentDescription = null,
                                 tint = when (tx.direction) {
-                                    TxDirection.IN -> NovaColors.Mint400
-                                    TxDirection.OUT -> NovaColors.Azure400
+                                    TxDirection.IN -> NovaColors.TrustGreen
+                                    TxDirection.OUT -> NovaColors.TrustBlue
                                     TxDirection.OTHER -> NovaColors.UnavailableTint
                                 },
                                 modifier = Modifier.size(22.dp),

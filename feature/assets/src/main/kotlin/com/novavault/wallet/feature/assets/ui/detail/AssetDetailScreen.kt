@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +35,7 @@ import com.novavault.wallet.core.ui.components.DemoPortfolioCard
 import com.novavault.wallet.core.ui.components.EmptyState
 import com.novavault.wallet.core.ui.components.IdentityPill
 import com.novavault.wallet.core.ui.components.NovaCard
+import com.novavault.wallet.core.ui.components.ScreenHeader
 import com.novavault.wallet.core.ui.components.SourceBadge
 import com.novavault.wallet.core.ui.components.StatusPill
 import com.novavault.wallet.core.ui.components.TokenAvatar
@@ -53,16 +55,14 @@ fun AssetDetailScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp),
     ) {
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(UiR.drawable.ic_arrow_back), contentDescription = stringResource(R.string.btn_back))
-            }
-            Text(stringResource(R.string.asset_detail_title), style = MaterialTheme.typography.headlineMedium)
-        }
+        ScreenHeader(
+            title = stringResource(R.string.asset_detail_title),
+            onBack = onBack,
+        )
         Spacer(Modifier.height(16.dp))
 
         // ---- identity card ----

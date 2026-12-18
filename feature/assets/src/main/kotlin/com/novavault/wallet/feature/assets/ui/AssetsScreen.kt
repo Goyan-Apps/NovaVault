@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,6 +33,7 @@ import com.novavault.wallet.core.ui.components.EmptyState
 import com.novavault.wallet.core.ui.components.ErrorState
 import com.novavault.wallet.core.ui.components.NovaCard
 import com.novavault.wallet.core.ui.components.NovaSearchField
+import com.novavault.wallet.core.ui.components.ScreenHeader
 import com.novavault.wallet.core.ui.components.SkeletonList
 import com.novavault.wallet.core.ui.components.SourceBadge
 import com.novavault.wallet.core.ui.components.TokenAvatar
@@ -44,14 +46,15 @@ fun AssetsScreen(
     viewModel: com.novavault.wallet.feature.assets.data.AssetsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(modifier = modifier.fillMaxSize()) {
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp)) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(UiR.drawable.ic_arrow_back), contentDescription = stringResource(R.string.btn_back))
-            }
-            Text(stringResource(R.string.assets_title), style = MaterialTheme.typography.headlineMedium)
-        }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+    ) {
+        ScreenHeader(
+            title = stringResource(R.string.assets_title),
+            onBack = onBack,
+        )
         NovaSearchField(
             value = state.query,
             onValueChange = { viewModel.setQuery(it) },

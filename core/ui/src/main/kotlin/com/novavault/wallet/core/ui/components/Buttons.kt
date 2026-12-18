@@ -16,12 +16,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.novavault.wallet.core.ui.theme.NovaColors
 
+/**
+ * Trust-style primary action: solid brand-blue pill button.
+ */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -30,24 +31,24 @@ fun PrimaryButton(
     enabled: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(14.dp)
-    val brush = if (enabled) {
-        Brush.horizontalGradient(listOf(NovaColors.Azure500, NovaColors.Violet500))
+    val shape = RoundedCornerShape(999.dp)
+    val background = if (enabled) {
+        MaterialTheme.colorScheme.primary
     } else {
-        Brush.horizontalGradient(listOf(NovaColors.Azure600.copy(alpha = 0.35f), NovaColors.Azure600.copy(alpha = 0.35f)))
+        MaterialTheme.colorScheme.surfaceVariant
     }
     Row(
         modifier = modifier
-            .height(50.dp)
+            .height(52.dp)
             .clip(shape)
-            .background(brush, shape)
+            .background(background, shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 enabled = enabled,
                 onClick = onClick,
             )
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -57,11 +58,18 @@ fun PrimaryButton(
             text = text,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = if (enabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
         )
     }
 }
 
+/**
+ * Trust-style secondary action: soft gray pill button with dark text.
+ */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -70,10 +78,10 @@ fun SecondaryButton(
     enabled: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(999.dp)
     Row(
         modifier = modifier
-            .height(50.dp)
+            .height(52.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceVariant, shape)
             .clickable(
@@ -82,7 +90,7 @@ fun SecondaryButton(
                 enabled = enabled,
                 onClick = onClick,
             )
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

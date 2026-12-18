@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="discover_title">Discover</string>
+    <string name="discover_title">Markets</string>
     <string name="discover_subtitle">Market reference data via CoinGecko (mainnet prices, for context only)</string>
     <string name="discover_search">Search markets</string>
     <string name="discover_refresh">Refresh</string>
     <string name="discover_none">No markets match your search.</string>
     <string name="discover_source">Data source: CoinGecko public API. Reference information only - not investment advice.</string>
     <string name="discover_cached">Updated %1$s - source: CoinGecko. Reference information only.</string>
+    <string name="discover_top_traded">Top traded (24h)</string>
+    <string name="discover_filter_all">All</string>
+    <string name="discover_filter_gainers">Gainers</string>
+    <string name="discover_filter_losers">Losers</string>
+    <string name="discover_open_studio">Balance Studio</string>
 
     <string name="swap_title">Swap</string>
     <string name="swap_subtitle">Demonstration interface - quotes are reference ratios, never executable</string>

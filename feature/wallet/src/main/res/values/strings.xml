@@ -43,6 +43,11 @@
     <string name="import_done">Imported. TRON testnet address: %1$s</string>
 
     <string name="wallets_title">Wallets</string>
+    <string name="wallets_multi_coin_section">Multi-coin wallets</string>
+    <string name="wallets_add_wallet">Add wallet</string>
+    <string name="wallets_active">Active</string>
+    <string name="wallets_menu">More options</string>
+    <string name="wallets_settings">Settings</string>
     <string name="wallets_empty_title">No wallets yet</string>
     <string name="wallets_empty_body">Create a demo wallet to start exploring NovaVault on testnet.</string>
     <string name="wallets_create">Create new wallet</string>

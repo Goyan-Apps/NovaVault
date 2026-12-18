@@ -6,8 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,12 +15,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,8 +33,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -53,6 +52,7 @@ import com.novavault.wallet.feature.home.HomeScreen
 import com.novavault.wallet.feature.iconstudio.IconStudioScreen
 import com.novavault.wallet.feature.markets.discover.DiscoverScreen
 import com.novavault.wallet.feature.markets.swap.SwapScreen
+import com.novavault.wallet.feature.settings.PreferencesScreen
 import com.novavault.wallet.feature.settings.SettingsScreen
 import com.novavault.wallet.feature.settings.info.AboutScreen
 import com.novavault.wallet.feature.settings.info.SecurityInfoScreen
@@ -69,13 +69,19 @@ data class BottomDestination(
     val iconRes: Int,
 )
 
-val BOTTOM_DESTINATIONS: List<BottomDestination> = listOf(
+/**
+ * The floating pill shows three icon destinations (home / markets / swap);
+ * Activity and Settings open from the home header, Assets opens from the
+ * circular search button - matching the reference design.
+ */
+val BOTTOM_PILL_DESTINATIONS: List<BottomDestination> = listOf(
     BottomDestination(Routes.HOME, com.novavault.wallet.feature.home.R.string.app_name_home, com.novavault.wallet.core.ui.R.drawable.ic_home),
-    BottomDestination(Routes.DISCOVER, com.novavault.wallet.feature.markets.R.string.discover_title, com.novavault.wallet.core.ui.R.drawable.ic_compass),
+    BottomDestination(Routes.DISCOVER, com.novavault.wallet.feature.markets.R.string.discover_title, com.novavault.wallet.core.ui.R.drawable.ic_trending_up),
     BottomDestination(Routes.SWAP, com.novavault.wallet.feature.markets.R.string.swap_title, com.novavault.wallet.core.ui.R.drawable.ic_swap),
-    BottomDestination(Routes.ACTIVITY, com.novavault.wallet.feature.activity.R.string.activity_title, com.novavault.wallet.core.ui.R.drawable.ic_pulse),
-    BottomDestination(Routes.SETTINGS, com.novavault.wallet.feature.settings.R.string.settings_title, com.novavault.wallet.core.ui.R.drawable.ic_gear),
 )
+
+/** Route opened by the circular search button on the right of the pill. */
+val BOTTOM_SEARCH_ROUTE: String = Routes.ASSETS_LIST
 
 @Composable
 fun AppRoot(hasWallets: Boolean) {
@@ -136,16 +142,22 @@ private fun MainNavHost() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NovaBottomBar(
-                currentRoute = currentRoute(navController),
-                onSelect = { route ->
-                    navController.navigate(route) {
-                        popUpTo(Routes.HOME) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-            )
+            val route = currentRoute(navController)
+            if (route in Routes.bottomBarRoutes.toSet()) {
+                NovaBottomBar(
+                    currentRoute = route,
+                    onSelect = { routeToSelect ->
+                        navController.navigate(routeToSelect) {
+                            popUpTo(Routes.HOME) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onSearch = {
+                        navController.navigate(BOTTOM_SEARCH_ROUTE) { launchSingleTop = true }
+                    },
+                )
+            }
         },
     ) { innerPadding ->
         NavHost(
@@ -159,7 +171,7 @@ private fun MainNavHost() {
             popEnterTransition = { androidx.compose.animation.fadeIn() },
             popExitTransition = { androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutHorizontally { it / 10 } },
         ) {
-            // ---------- bottom tabs ----------
+            // ---------- bottom pill tabs ----------
             composable(Routes.HOME) {
                 HomeScreen(
                     onOpenAsset = { navController.navigate(Routes.assetDetail(it)) },
@@ -168,19 +180,42 @@ private fun MainNavHost() {
                     onOpenAssets = { navController.navigate(Routes.ASSETS_LIST) },
                     onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                     onOpenBalanceStudio = { navController.navigate(Routes.BALANCE_STUDIO) },
+                    onOpenWallets = { navController.navigate(Routes.WALLET_MANAGEMENT) },
+                    onOpenSwap = { navController.navigate(Routes.SWAP) { launchSingleTop = true } },
                 )
             }
-            composable(Routes.DISCOVER) { DiscoverScreen() }
+            composable(Routes.DISCOVER) {
+                DiscoverScreen(
+                    onOpenSwap = { navController.navigate(Routes.SWAP) },
+                    onOpenBalanceStudio = { navController.navigate(Routes.BALANCE_STUDIO) },
+                )
+            }
             composable(Routes.SWAP) { SwapScreen() }
-            composable(Routes.ACTIVITY) { ActivityScreen() }
+
+            // ---------- activity ----------
+            composable(Routes.ACTIVITY) {
+                ActivityScreen(
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            // ---------- settings ----------
             composable(Routes.SETTINGS) {
                 SettingsScreen(
+                    onBack = { navController.popBackStack() },
                     onOpenWallets = { navController.navigate(Routes.WALLET_MANAGEMENT) },
+                    onOpenPreferences = { navController.navigate(Routes.PREFERENCES) },
                     onOpenNetwork = { navController.navigate(Routes.NETWORK_SETTINGS) },
                     onOpenSecurity = { navController.navigate(Routes.SECURITY_INFO) },
                     onOpenAbout = { navController.navigate(Routes.ABOUT) },
                     onOpenBalanceStudio = { navController.navigate(Routes.BALANCE_STUDIO) },
                     onOpenIconStudio = { navController.navigate(Routes.ICON_STUDIO) },
+                )
+            }
+            composable(Routes.PREFERENCES) {
+                PreferencesScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenNetwork = { navController.navigate(Routes.NETWORK_SETTINGS) },
                 )
             }
 
@@ -220,6 +255,7 @@ private fun MainNavHost() {
                     onBack = { navController.popBackStack() },
                     onCreateWallet = { navController.navigate(Routes.ONBOARDING_CREATE) },
                     onOpenBackup = { navController.navigate(Routes.BACKUP_EDUCATION) },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 )
             }
             composable(Routes.BACKUP_EDUCATION) {
@@ -259,55 +295,54 @@ private fun currentRoute(navController: NavHostController): String? {
 }
 
 /**
- * Five destinations with equal weights - correctly aligned on every screen
- * width, no fixed-width overflow, per-item selection indicator that cannot
- * drift, and one navigationBarsPadding applied here only.
+ * Trust-style floating bottom navigation: a rounded pill holding three icon
+ * destinations (selected one gets a gray indicator pill) plus a separate
+ * circular search button on the right. One navigationBarsPadding is applied
+ * here only; icons are a uniform 24dp so nothing overlaps.
  */
 @Composable
 internal fun NovaBottomBar(
     currentRoute: String?,
     onSelect: (String) -> Unit,
+    onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
-    val itemShape = RoundedCornerShape(16.dp)
-    val barShape = RoundedCornerShape(22.dp)
+    val itemShape = RoundedCornerShape(999.dp)
+    val barShape = RoundedCornerShape(999.dp)
 
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 8.dp),
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        // ---- pill with the three destinations ----
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .height(64.dp)
                 .clip(barShape)
                 .background(MaterialTheme.colorScheme.surfaceContainer),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BOTTOM_DESTINATIONS.forEach { destination ->
+            BOTTOM_PILL_DESTINATIONS.forEach { destination ->
                 val selected = destination.route == currentRoute
                 val iconScale by animateFloatAsState(
-                    targetValue = if (selected) 1.12f else 1f,
+                    targetValue = if (selected) 1.0f else 0.96f,
                     label = "iconScale",
                 )
-                // padding BEFORE clip/background shrinks the selection pill to
-                // hug the content instead of filling the whole bar height.
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .weight(1f)
-                        .height(64.dp)
-                        .padding(vertical = 7.dp)
+                        .size(48.dp)
                         .clip(itemShape)
                         .background(
                             if (selected) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                MaterialTheme.colorScheme.surfaceContainerHighest
                             } else {
                                 androidx.compose.ui.graphics.Color.Transparent
                             },
@@ -318,38 +353,50 @@ internal fun NovaBottomBar(
                         ) {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onSelect(destination.route)
-                        }
-                        .padding(horizontal = 2.dp),
+                        },
                 ) {
                     Icon(
                         painterResource(destination.iconRes),
                         contentDescription = stringResource(destination.labelRes),
                         tint = if (selected) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.onSurface
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(24.dp)
                             .graphicsLayer {
                                 scaleX = iconScale
                                 scaleY = iconScale
                             },
                     )
-                    Text(
-                        text = stringResource(destination.labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             }
+        }
+
+        Spacer(Modifier.width(10.dp))
+
+        // ---- circular search button ----
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSearch()
+                },
+        ) {
+            Icon(
+                painterResource(com.novavault.wallet.core.ui.R.drawable.ic_search),
+                contentDescription = stringResource(com.novavault.wallet.feature.markets.R.string.discover_search),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
 }

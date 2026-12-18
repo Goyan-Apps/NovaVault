@@ -2,6 +2,13 @@
 <resources>
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_preferences">Preferences</string>
+    <string name="settings_receive_qr">Receive address (QR)</string>
+    <string name="settings_balance_studio_title">Balance Studio</string>
+    <string name="settings_balance_studio_sub">Simulated portfolios - demo data only</string>
+    <string name="settings_balance_studio_cta">Open</string>
+    <string name="preferences_title">Preferences</string>
+    <string name="preferences_network_sub">TRON networks and custom testnet endpoints</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
@@ -25,6 +32,7 @@
     <string name="settings_icon_studio">App Icon Studio</string>
     <string name="settings_about_section">About</string>
     <string name="settings_about">About NovaVault</string>
+    <string name="btn_cancel">Cancel</string>
     <string name="settings_testnet_note_title">Demo-first application</string>
     <string name="settings_testnet_note_body">Transfers and swaps are not executable in this version. Testnet networks carry play-money only; TRON Mainnet is available strictly READ-ONLY: balances, tokens and history can be viewed, but nothing can ever be sent, signed or broadcast.</string>
     <string name="btn_back">Back</string>
